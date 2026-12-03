@@ -15,6 +15,7 @@ import PrivacyPolicy from "./Pages/PrivacyPolicy";
 import RefundandCancellation from "./Pages/RefundandCancellation";
 import TermsAndConditions from "./Pages/TermsAndConditions";
 import Integration from "./Pages/Integration";
+import ApiReference from "./Pages/ApiReference";
 import ContactUs from "./Pages/ContactUs";
 import AllBlogs from "./Pages/AllBlogs";
 import BlogDetails from "./Pages/BlogDetails";

@@ -1,4 +1,5 @@
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import {
   LayoutDashboard,
@@ -8,6 +9,8 @@ import {
   FileText,
   LogOut,
   ChartNoAxesCombined,
+  Code2,
+  ChevronDown,
 } from "lucide-react";
 
 import logo from "../../assets/images/logo.webp";
@@ -39,20 +42,24 @@ const menuItems = [
     icon: FileText,
   },
   {
-  name: "Analytics",
-  path: "/admin/analytics",
-  icon: ChartNoAxesCombined,
-},
-{
-  name: "Visitors",
-  path: "/admin/visitors",
-  icon: Users, // 👈 Icon
-},
+    name: "Analytics",
+    path: "/admin/analytics",
+    icon: ChartNoAxesCombined,
+  },
+  {
+    name: "Visitors",
+    path: "/admin/visitors",
+    icon: Users, // 👈 Icon
+  },
 ];
 
 const Sidebar = () => {
   const { logout } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
+  const [developersOpen, setDevelopersOpen] = useState(() =>
+    location.pathname.startsWith("/admin/api-reference"),
+  );
 
   const handleLogout = () => {
     logout();
@@ -81,10 +88,9 @@ const Sidebar = () => {
               to={item.path}
               end={item.path === "/admin"}
               className={({ isActive }) =>
-                `flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 font-medium ${
-                  isActive
-                    ? "bg-blue-600 text-white shadow-md"
-                    : "text-gray-700 hover:bg-blue-50 hover:text-blue-600"
+                `flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 font-medium ${isActive
+                  ? "bg-blue-600 text-white shadow-md"
+                  : "text-gray-700 hover:bg-blue-50 hover:text-blue-600"
                 }`
               }
             >
@@ -93,6 +99,40 @@ const Sidebar = () => {
             </NavLink>
           );
         })}
+
+        <div>
+          <button
+            type="button"
+            onClick={() => setDevelopersOpen((open) => !open)}
+            aria-expanded={developersOpen}
+            className="flex w-full items-center justify-between px-4 py-3 rounded-xl text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-all duration-200 font-medium"
+          >
+            <span className="flex items-center gap-3">
+              <Code2 size={18} />
+              Developers
+            </span>
+            <ChevronDown
+              size={16}
+              className={`transition-transform duration-200 ${developersOpen ? "rotate-180" : ""
+                }`}
+            />
+          </button>
+
+          {developersOpen && (
+            <NavLink
+              to="/admin/api-reference"
+              className={({ isActive }) =>
+                `ml-7 mt-1 flex items-center rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-200 ${isActive
+                  ? "bg-blue-600 text-white shadow-md"
+                  : "text-gray-600 hover:bg-blue-50 hover:text-blue-600"
+                }`
+              }
+            >
+              View API Reference
+            </NavLink>
+          )}
+        </div>
+
         <button
           onClick={() => navigate("/")}
           className="

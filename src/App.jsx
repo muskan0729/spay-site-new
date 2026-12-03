@@ -35,11 +35,14 @@ import Positions from "./admin/pages/Positions";
 import Candidates from "./admin/pages/Candidates";
 import Blogs from "./admin/pages/Blogs";
 import Analytics from "./admin/pages/Analytics";
-import AnalyticsRouteTracker from "./components/AnalyticsRouteTracker"
+import AnalyticsRouteTracker from "./components/AnalyticsRouteTracker";
 import BehaviourTracker from "./components/BehaviourTracker";
 import ReplayRecorder from "./components/ReplayRecorder";
 import Visitors from "./admin/pages/Visitors"; // 👈 Import karein
 import VitalsTracker from "./components/VitalsTracker";
+
+import PhonePeCheckout from "./Pages/PhonePeCheckout";
+import PhonePeCallback from "./Pages/PhonePeCallback";
 
 /* ---------- ROUTE PROTECTION ---------- */
 import AdminRoute from "./routes/AdminRoute";
@@ -47,15 +50,15 @@ import AdminRoute from "./routes/AdminRoute";
 function App() {
   return (
     <>
-          <BehaviourTracker /> {/* 👈 Add this line */}
-          <AnalyticsRouteTracker /> {/* 👈 Add this line */}
-                <ReplayRecorder /> {/* 👈 Mount Replay Recorder */}
-                <VitalsTracker /> {/* 👈 Add this */}
-
+      <BehaviourTracker /> {/* 👈 Add this line */}
+      <AnalyticsRouteTracker /> {/* 👈 Add this line */}
+      <ReplayRecorder /> {/* 👈 Mount Replay Recorder */}
+      <VitalsTracker /> {/* 👈 Add this */}
       <ScrollTop />
       <ToastContainer position="top-right" autoClose={3000} />
-
       <Routes>
+        <Route path="/phonepe/checkout" element={<PhonePeCheckout />} />
+        <Route path="/phonepe/callback" element={<PhonePeCallback />} />
         {/* ================= MAIN WEBSITE ================= */}
         <Route path="/" element={<Layout />}>
           <Route index element={<Home />} />
@@ -81,7 +84,6 @@ function App() {
           <Route path="careers" element={<Career />} />
           <Route path="careers/apply/:id" element={<ApplyJob />} />
         </Route>
-
         {/* ================= ADMIN PANEL (PROTECTED) ================= */}
         <Route
           path="/admin/*"
@@ -98,9 +100,6 @@ function App() {
           <Route path="blogs" element={<Blogs />} />
           <Route path="analytics" element={<Analytics />} />
           <Route path="visitors" element={<Visitors />} />
-          <Route path="api-reference" element={<ApiReference />} />
-
-
         </Route>
       </Routes>
     </>

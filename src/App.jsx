@@ -100,6 +100,7 @@ function App() {
           <Route path="blogs" element={<Blogs />} />
           <Route path="analytics" element={<Analytics />} />
           <Route path="visitors" element={<Visitors />} />
+          <Route path="api-reference" element={<ApiReference />} />
         </Route>
       </Routes>
     </>

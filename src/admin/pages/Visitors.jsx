@@ -10,18 +10,41 @@ const Visitors = () => {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
-  
+  const [error, setError] = useState("");
+
   // 👈 State for Modal
   const [selectedVisitor, setSelectedVisitor] = useState(null);
 
   const fetchVisitors = async (pageNum = 1, searchQuery = "") => {
     setLoading(true);
+    setError("");
     try {
       const res = await apiClient.get(`/admin/analytics/visitors?page=${pageNum}&search=${searchQuery}`);
-      setVisitors(res.data.data);
-      setPage(res.data.current_page);
-      setLastPage(res.data.last_page);
+      if (typeof res.data === "string") {
+        throw new Error("The analytics service returned a non-JSON response. Please sign in again.");
+      }
+      if (res.data?.message === "Unauthenticated." || res.data?.message === "Unauthenticated") {
+        throw new Error("Your session is invalid or expired. Please sign in again.");
+      }
+
+      const responseData = res.data?.data ?? res.data;
+      const payload = Array.isArray(responseData?.data)
+        ? responseData
+        : res.data;
+      const visitorRows = Array.isArray(responseData)
+        ? responseData
+        : Array.isArray(responseData?.data)
+          ? responseData.data
+          : [];
+
+      setVisitors(visitorRows);
+      setPage(payload?.current_page ?? res.data?.current_page ?? 1);
+      setLastPage(payload?.last_page ?? res.data?.last_page ?? 1);
     } catch (err) {
+      setVisitors([]);
+      setPage(1);
+      setLastPage(1);
+      setError(err.response?.data?.message || err.message || "Failed to load visitors.");
       console.error("Failed to load visitors", err);
     } finally {
       setLoading(false);
@@ -29,7 +52,7 @@ const Visitors = () => {
   };
 
   useEffect(() => {
-    fetchVisitors(1, search);
+    fetchVisitors(1, "");
   }, []);
 
   const handleSearch = (e) => {
@@ -39,25 +62,25 @@ const Visitors = () => {
 
   const formatDate = (dateStr) => {
     if (!dateStr) return "N/A";
-    try { return format(new Date(dateStr), "dd MMM yyyy, hh:mm a"); } catch (e) { return dateStr; }
+    try { return format(new Date(dateStr), "dd MMM yyyy, hh:mm a"); } catch { return dateStr; }
   };
 
   // 🛑 NEW: CSV Export Function
   const handleExportCSV = () => {
     if (!visitors.length) return;
-    
+
     const headers = ["Visitor ID", "First Seen", "Last Seen", "Sessions", "Events"];
     const csvData = visitors.map(v => [
-      v.visitor_id, 
-      formatDate(v.first_seen_at), 
-      formatDate(v.last_seen_at), 
-      v.total_sessions, 
+      v.visitor_id,
+      formatDate(v.first_seen_at),
+      formatDate(v.last_seen_at),
+      v.total_sessions,
       v.total_events
     ]);
-    
-    const csvContent = "data:text/csv;charset=utf-8," + 
+
+    const csvContent = "data:text/csv;charset=utf-8," +
       [headers.join(","), ...csvData.map(e => e.join(","))].join("\n");
-      
+
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
@@ -77,7 +100,7 @@ const Visitors = () => {
           </h1>
           <p className="text-sm text-gray-500 mt-1">All unique visitors tracked on your website</p>
         </div>
-        
+
         <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
           <form onSubmit={handleSearch} className="relative w-full sm:w-64">
             <input
@@ -89,7 +112,7 @@ const Visitors = () => {
             />
             <Search size={16} className="absolute left-3 top-2.5 text-gray-400" />
           </form>
-          
+
           {/* 🛑 NEW: Export CSV Button */}
           <button
             onClick={handleExportCSV}
@@ -106,6 +129,12 @@ const Visitors = () => {
           </button>
         </div>
       </div>
+
+      {error && (
+        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </div>
+      )}
 
       {/* Table */}
       <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
@@ -127,8 +156,8 @@ const Visitors = () => {
                 </tr>
               ) : visitors.length > 0 ? (
                 visitors.map((v) => (
-                  <tr 
-                    key={v.id} 
+                  <tr
+                    key={v.id}
                     onClick={() => setSelectedVisitor(v.visitor_id)}
                     className="hover:bg-blue-50 transition-colors cursor-pointer"
                   >
@@ -149,7 +178,7 @@ const Visitors = () => {
             </tbody>
           </table>
         </div>
-        
+
         {/* Pagination */}
         {lastPage > 1 && (
           <div className="flex items-center justify-between px-6 py-4 border-t bg-gray-50">
@@ -176,9 +205,9 @@ const Visitors = () => {
 
       {/* 👈 Render Modal */}
       {selectedVisitor && (
-        <VisitorDetailModal 
-          visitorId={selectedVisitor} 
-          onClose={() => setSelectedVisitor(null)} 
+        <VisitorDetailModal
+          visitorId={selectedVisitor}
+          onClose={() => setSelectedVisitor(null)}
         />
       )}
     </div>

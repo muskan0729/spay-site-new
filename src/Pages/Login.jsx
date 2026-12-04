@@ -10,7 +10,7 @@ const Login = () => {
   const { login } = useAuth();
 
   const [formData, setFormData] = useState({
-    emailormobile: "", // Changed from username to emailormobile to match Laravel
+    username: "",
     password: "",
     remember: true, // Note: Laravel doesn't use this, but we'll keep it for UI
   });
@@ -71,7 +71,16 @@ const Login = () => {
     const response = await loginUser(payload);
 
     if (response.success) {
-      const { token, user } = response.data;
+      const token =
+        response.data?.token ||
+        response.data?.access_token ||
+        response.data?.plainTextToken ||
+        response.data?.data?.token ||
+        response.data?.data?.access_token;
+      const user =
+        response.data?.user ||
+        response.data?.data?.user ||
+        response.data?.data;
 
       // 🔥 Use AuthContext instead of manual localStorage only
       login(user, token);

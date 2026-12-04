@@ -13,6 +13,7 @@ export const apiClient = axios.create({
   timeout: 10000,
   headers: {
     "Content-Type": "application/json",
+    Accept: "application/json",
   },
 });
 
@@ -32,7 +33,19 @@ apiClient.interceptors.request.use(
 
 // Handle API errors
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (
+      response.data?.message === "Unauthenticated." ||
+      response.data?.message === "Unauthenticated"
+    ) {
+      localStorage.removeItem("authToken");
+      localStorage.removeItem("userData");
+      if (!window.location.pathname.startsWith("/login")) {
+        window.location.href = "/login";
+      }
+    }
+    return response;
+  },
   (error) => {
     if (error.response?.status === 401) {
       localStorage.removeItem("authToken");

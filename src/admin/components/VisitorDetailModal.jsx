@@ -16,9 +16,9 @@ const VisitorDetailModal = ({ visitorId, onClose }) => {
     const fetchVisitor = async () => {
       try {
         const res = await apiClient.get(`/admin/analytics/visitors/${visitorId}`);
-        // 🛑 Safely check if data exists
-        setData(res.data?.data ?? null);
-      } catch (err) {
+        const payload = res.data?.data ?? res.data;
+        setData(payload && typeof payload === "object" ? payload : null);
+      } catch {
         setError("Visitor details load nahi ho sake.");
       } finally {
         setLoading(false);
@@ -31,7 +31,7 @@ const VisitorDetailModal = ({ visitorId, onClose }) => {
 
   const formatDate = (dateStr) => {
     if (!dateStr) return "N/A";
-    try { return format(new Date(dateStr), "dd MMM yyyy, hh:mm a"); } catch (e) { return dateStr; }
+    try { return format(new Date(dateStr), "dd MMM yyyy, hh:mm a"); } catch { return dateStr; }
   };
 
   return (

@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
-import { Check, Copy, Search } from "lucide-react";
+import { Check, Code2, Copy, Hash, Search, X } from "lucide-react";
+import spayLogo from "../assets/images/logo.png";
 import "./ApiReference.css";
 
 const baseUrl = "https://uatfintech.spay.live/api";
@@ -11,7 +12,15 @@ const apiDocs = {
     title: "Bulk Payout API",
     description:
       "Upload beneficiaries, trigger bank payouts in bulk and track every transaction, all from your own application.",
+    version: "1.0",
+    environment: "UAT / Testing",
+    confidentiality: "Confidential: for authorised merchants only.",
     lastUpdated: "11 Nov 2026",
+    documentStats: [
+      ["5", "Stage integration flow"],
+      ["4", "Transfer modes"],
+      ["6", "REST endpoints"],
+    ],
     features: [
       ["Bulk beneficiary upload", "Import hundreds of beneficiaries from CSV, XLS or XLSX using the official template."],
       ["Four transfer modes", "Choose NEFT, IMPS, UPI or RTGS for every payout request."],
@@ -25,17 +34,41 @@ const apiDocs = {
     authExample: "Authorization: <YOUR_GIVEN_TOKEN>\nContent-Type: application/json",
     warning:
       "Keep tokens private. Always call the API over HTTPS from your backend. Never embed tokens in mobile apps or browser code. Requests without valid authentication are rejected with 401 Unauthorized.",
-    notes: [
-      "Download the official template first with GET /payoutnew/download-template and fill it in before uploading. Never assume column names or their order.",
-      "Before every import, your existing pending records with a null reference_id are deleted. Previously submitted records are never affected.",
-      "Each payout receives a unique transaction ID with the BULK prefix and is reserved (reference_id assigned) before provider submission.",
-      "Amount must be at least INR 100 and cannot exceed INR 10,00,000. The wallet is debited by amount + commission + GST. A definitively failed payout is refunded automatically.",
-      "Duplicate IDs in one request are rejected. A payout that is no longer pending, or was already submitted, is skipped.",
-      "Never blindly retry a pending transaction or an unknown provider outcome. The provider may already have received the request.",
-      "There is currently no dedicated payout-status endpoint and no merchant callback or webhook. Use the results array and the stored status in GET /payoutnew.",
-      "For pending or unknown outcomes, verify through the provider reconciliation process before attempting another payout.",
-      "Store the transaction_id and provider_reference_id of every payout to support reconciliation.",
-      "Need help? Contact your Spay account manager or the Spay support team and quote the transaction_id of the payout in question.",
+    notes: {
+      template: [
+        "Download the official template first with GET /payoutnew/download-template and fill it in before uploading. Never assume column names or their order.",
+      ],
+      upload: [
+        "Before every import, your existing pending records with a null reference_id are deleted. Previously submitted records are never affected.",
+      ],
+      process: [
+        "Each payout receives a unique transaction ID with the BULK prefix and is reserved (reference_id assigned) before provider submission.",
+        "Amount must be at least ₹100 and cannot exceed ₹10,00,000.",
+        "The wallet is debited by amount + commission + GST. A definitively failed payout is refunded automatically.",
+        "Duplicate IDs in one request are rejected. A payout that is no longer pending, or was already submitted, is skipped.",
+      ],
+      processWarning:
+        "Never blindly retry a pending transaction or an unknown provider outcome. The provider may already have received the request.",
+      reconciliation: [
+        "There is currently no dedicated payout-status endpoint and no merchant callback or webhook. Use the results array and the stored status in GET /payoutnew.",
+        "For pending or unknown outcomes, verify through the provider reconciliation process before attempting another payout.",
+        "Store the transaction_id and provider_reference_id of every payout to support reconciliation.",
+        "Need help? Contact your Spay account manager or the Spay support team and quote the transaction_id of the payout in question.",
+      ],
+    },
+    outcomes: [
+      [
+        "Already submitted or not pending",
+        'status "processed" with message "This payout was already submitted or is not pending; it was skipped."',
+      ],
+      [
+        "Unknown provider outcome",
+        'status "pending" with message "Outcome unknown. Check the provider status before retrying."',
+      ],
+      [
+        "Failed 402 / 400 payouts",
+        "The data object also returns bene_name, customer_account, amount, client_ref_no, txn_date and rrn.",
+      ],
     ],
     flow: {
       description: "The recommended path from first upload to final reconciliation",
@@ -58,7 +91,7 @@ const apiDocs = {
       ["404", "Merchant not found", '{ "message": "User not found" }', "Process bulk payout"],
       ["422", "Validation failed, or invalid merchant email", '{ "message": "Validation failed", "errors": { ... } }', "Process bulk payout"],
       ["402", "Insufficient wallet balance", 'data.message: "Insufficient balance. Available: INR 500, Required: INR 1018"', "Process bulk payout"],
-      ["400", "Scheme not defined, invalid provider, or amount above INR 10,00,000", 'status: "failed"; data.message describes the cause', "Process bulk payout"],
+      ["400", "Scheme not defined, invalid provider, or amount above ₹10,00,000", 'status: "failed"; data.message describes the cause', "Process bulk payout"],
       ["500", "Server error", '{ "message": "Error processing payouts" }', "Process bulk payout"],
       ["401", "Unauthorized access", '{ "status": false, "message": "Unauthorized access" }', "Get beneficiary list"],
       ["500", "Something went wrong", '{ "status": false, "message": "Something went wrong" }', "Get beneficiary list"],
@@ -72,6 +105,7 @@ const apiDocs = {
         id: "bulk-list",
         method: "GET",
         path: "/payoutnew",
+        referenceDescription: "List uploaded beneficiary records",
         summary: "Returns the authenticated merchant's uploaded beneficiary records, including the IDs you pass to the process endpoint.",
         parameters: [
           ["token", "String", "Required", "SPay merchant API token (query string)."],
@@ -90,6 +124,7 @@ const apiDocs = {
         id: "bulk-upload",
         method: "POST",
         path: "/payoutnew/upload",
+        referenceDescription: "Upload beneficiaries (CSV / XLS / XLSX, max 2 MB)",
         summary: "Processes the uploaded file and returns import statistics together with the merchant's beneficiary records. Content type: multipart/form-data.",
         parameters: [
           ["token", "String", "Required", "SPay merchant API token."],
@@ -112,12 +147,13 @@ const apiDocs = {
     { "id": 101, "status": "pending", "reference_id": null }
   ]
 }`,
-        note: "Partial imports return \"Import completed with some rejected rows.\" with the rejected rows listed. Other responses: 422 File validation failed, 401 Unauthenticated, 500 Error processing file. Before every import, your existing pending records with a null reference_id are deleted. Previously submitted records are never affected.",
+        note: "Partial imports return \"Import completed with some rejected rows.\" with the rejected rows listed. Other responses: 422 File validation failed, 401 Unauthenticated, 500 Error processing file.",
       },
       {
         id: "bulk-process",
         method: "POST",
         path: "/payoutnew/process",
+        referenceDescription: "Initiate bulk payout for selected IDs",
         summary: "Validates the merchant token, the selected payout IDs and the transfer mode, then submits each payout to the configured provider. Content type: application/json.",
         parameters: [
           ["token", "String", "Required", "SPay merchant API token identifying the merchant account."],
@@ -126,7 +162,7 @@ const apiDocs = {
             "payout_ids",
             "Array",
             "Required",
-            "Array of at least one unique integer ID. Each ID must exist in your uploaded records and belong to the merchant of the supplied token.",
+            "Beneficiary record IDs to process (minimum one). Each ID must be a unique integer, exist in your uploaded records and belong to the merchant of the supplied token.",
           ],
           ["latitude", "String", "Optional", "Optional latitude forwarded to the payout provider."],
           ["longitude", "String", "Optional", "Optional longitude forwarded to the payout provider."],
@@ -155,12 +191,13 @@ const apiDocs = {
     { "id": 101, "status": "processed", "reference_id": "BULKXXXXXXXXXXXXXX" }
   ]
 }`,
-        note: "Illustrative values. The data array contains the merchant's latest beneficiary records. Already submitted or not pending: status \"processed\" with message \"This payout was already submitted or is not pending; it was skipped.\" Unknown provider outcome: status \"pending\" with message \"Outcome unknown. Check the provider status before retrying.\" Failed 402 / 400 payouts return bene_name, customer_account, amount, client_ref_no, txn_date and rrn.",
+        note: "Illustrative values. The data array contains the merchant's latest beneficiary records.",
       },
       {
         id: "bulk-template",
         method: "GET",
         path: "/payoutnew/download-template",
+        referenceDescription: "Download bulk_payout_template.xlsx",
         summary: "Returns bulk_payout_template.xlsx, an Excel file rather than JSON. Use it instead of assuming column names or ordering.",
         parameters: [],
         request:
@@ -171,6 +208,7 @@ const apiDocs = {
         id: "bulk-clear",
         method: "DELETE",
         path: "/payoutnew/clear",
+        referenceDescription: "Delete all pending, unsubmitted beneficiaries",
         summary: "Permanently deletes all of your records with status pending and a null reference_id.",
         parameters: [
           ["token", "String", "Required", "SPay merchant API token (query string)."],
@@ -178,12 +216,12 @@ const apiDocs = {
         request:
           "curl --location --request DELETE \\\n  'https://uatfintech.spay.live/api/payoutnew/clear?token=YOUR_SPAY_MERCHANT_TOKEN' \\\n  --header 'Authorization: <YOUR_GIVEN_TOKEN>'",
         response: '{ "message": "Pending payouts cleared successfully" }',
-        note: "Submitted, processed or otherwise ineligible records cannot be deleted through either endpoint. Deletion is permanent.",
       },
       {
         id: "bulk-delete",
         method: "DELETE",
         path: "/payoutnew/{id}",
+        referenceDescription: "Delete one pending, unsubmitted beneficiary",
         summary: "Deletes one record by its ID (URL path parameter).",
         parameters: [
           ["id", "Integer", "Required", "URL path parameter for the beneficiary record ID."],
@@ -192,7 +230,7 @@ const apiDocs = {
         request:
           "curl --location --request DELETE \\\n  'https://uatfintech.spay.live/api/payoutnew/{id}?token=YOUR_SPAY_MERCHANT_TOKEN' \\\n  --header 'Authorization: <YOUR_GIVEN_TOKEN>'",
         response: '{ "message": "Payout deleted successfully" }',
-        note: "Returns 404 \"Pending payout not found\" if the record belongs to another merchant, is not pending, or already has a reference_id. Submitted, processed or otherwise ineligible records cannot be deleted through either endpoint. Deletion is permanent.",
+        note: "Returns 404 \"Pending payout not found\" if the record belongs to another merchant, is not pending, or already has a reference_id.",
       },
     ],
   },
@@ -201,6 +239,8 @@ const apiDocs = {
     title: "Payout API",
     description:
       "Send bank payouts, track every transaction and check your balance, all from your own application.",
+    version: "1.0",
+    environment: "UAT / Testing",
     lastUpdated: "01 Dec 2026",
     features: [
       ["Bank account payouts", "Pay a beneficiary using their account number, IFSC code and bank name."],
@@ -258,6 +298,7 @@ const apiDocs = {
         id: "payout-request",
         method: "POST",
         path: "/payout/request",
+        referenceDescription: "Create a payout request to a beneficiary bank account",
         summary: "Initiates a payout to the beneficiary's bank account. Content type: application/json.",
         parameters: [
           ["token", "String", "Required", "API key / token provided by Spay for authentication."],
@@ -292,6 +333,7 @@ const apiDocs = {
         id: "payout-status",
         method: "GET",
         path: "/payout/status",
+        referenceDescription: "Check the latest status of a payout using your order ID",
         summary: "Returns the latest state of a payout, identified by your order ID. Content type: application/json.",
         parameters: [
           ["token", "String", "Required", "API key / token from the Spay dashboard."],
@@ -327,6 +369,7 @@ const apiDocs = {
         id: "payout-balance",
         method: "POST",
         path: "/payout/balance",
+        referenceDescription: "Fetch the merchant's available payout balance",
         summary: "Returns the merchant's available payout balance. Content type: application/json.",
         parameters: [
           ["token", "String", "Required", "API key / token provided by Spay for authentication."],
@@ -367,7 +410,15 @@ const apiDocs = {
   "UTR": "null",
   "timestamp": "2025-XX-XX 15:27:47"
 }`,
-      note: "Callback fields: status is success or failed; txnid is the Spay transaction ID; clienttxnid is your transaction ID; amount is the payout amount (the samples show a string on success and a number on failure); UTR is the bank transaction reference (the failed sample returns the string \"null\"); timestamp is the date and time of the transaction.",
+      fields: [
+        ["status", "Payout result: success or failed."],
+        ["txnid", "Spay transaction ID."],
+        ["clienttxnid", "Merchant's order ID, used to match the callback to the payout."],
+        ["amount", "Payout amount."],
+        ["UTR", "Bank transaction reference; failed payouts may return \"null\"."],
+        ["timestamp", "Date and time of the transaction."],
+      ],
+      note: "The amount field is returned as a string on success and a number on failure; normalize it before comparing values.",
     },
   },
   payin: {
@@ -375,7 +426,15 @@ const apiDocs = {
     title: "Payin API",
     description:
       "Create UPI payment requests, check their status and receive callbacks, all from your own application.",
+    version: "1.0",
+    environment: "UAT / Testing",
     lastUpdated: "01 Dec 2026",
+    confidentiality: "Confidential: for authorised merchants only.",
+    documentStats: [
+      ["4", "Stage integration flow"],
+      ["2", "REST endpoints"],
+      ["3", "Payment statuses"],
+    ],
     features: [
       ["UPI payment string", "Every successful request returns a upi://pay string in qrcode_string."],
       ["Your own order IDs", "Tag each transaction with a unique orderid of up to 20 characters."],
@@ -387,12 +446,14 @@ const apiDocs = {
     auth:
       "Requests are authenticated with the API token provided by Spay. Send it as the token parameter in the request body.",
     authExample: "Content-Type: application/json\nContent-Type: multipart/form-data; boundary=<boundary>",
+    authExamples: [
+      ["Request headers | Create payment", "Content-Type: application/json"],
+      ["Request headers | Check status", "Content-Type: multipart/form-data; boundary=<boundary>"],
+    ],
     warning:
       "Keep your token private. Call the API over HTTPS from your backend only. Never embed the token in mobile apps or browser code. An invalid or expired token is rejected with 401 Unauthorized.",
     notes: [
       "Store both your orderid and the returned txnid for every request. The callback returns them as clienttxnid and txnid.",
-      "Key capitalisation differs between the two status responses (message / Message, status / Status). Read these keys and the status value case-insensitively.",
-      "If a payment is not completed, the failed callback is sent after 20 minutes.",
       "Confirm the result with /payin/status before releasing goods or services.",
       "Match each callback to your order using clienttxnid, and check that the amount is as expected.",
       "Handle repeat notifications safely so that an order is never credited twice.",
@@ -430,6 +491,7 @@ const apiDocs = {
         id: "payin-request",
         method: "POST",
         path: "/payin/upi/request",
+        referenceDescription: "Create a UPI payment request",
         summary: "Creates a UPI payment request and returns the payment string and Spay transaction ID. Content type: application/json.",
         parameters: [
           ["token", "String", "Required", "API key / token provided by Spay."],
@@ -454,6 +516,7 @@ const apiDocs = {
         id: "payin-status",
         method: "POST",
         path: "/payin/status",
+        referenceDescription: "Check the status of a payment",
         summary: "Returns the current outcome of a payment request. Content type: multipart/form-data.",
         parameters: [
           ["token", "String", "Required", "API key / token from the Spay dashboard."],
@@ -480,6 +543,8 @@ const apiDocs = {
   "Amount": "1.00",
   "txnid": "SPAY2025101XXXXXXX"
 }`,
+        failureStatus: "FAILED",
+        note: "Key capitalisation differs between the success and failure responses (message / Message, status / Status). Read these keys and the status value case-insensitively.",
       },
     ],
     callback: {
@@ -504,7 +569,15 @@ const apiDocs = {
   "transactionid": "6544XXX39",
   "timestamp": "2025-XX-XX 15:27:47"
 }`,
-      note: "Callback fields: status is success or failed; txnid is the Spay transaction ID; clienttxnid is your transaction ID; amount is the transaction amount; transactionid is an additional transaction reference; timestamp is the date and time of the transaction. If a payment is not completed, the failed callback is sent after 20 minutes.",
+      fields: [
+        ["status", "success or failed."],
+        ["txnid", "Spay transaction ID."],
+        ["clienttxnid", "Your transaction ID."],
+        ["amount", "Transaction amount. The samples show a string on success and a number on failure."],
+        ["transactionid", "Additional transaction reference."],
+        ["timestamp", "Date and time of the transaction."],
+      ],
+      timeoutNote: "If a payment is not completed, the failed callback is sent after 20 minutes.",
     },
   },
   gateway: {
@@ -742,6 +815,42 @@ const navItems = [
   { id: "gateway", label: "Gateway API" },
 ];
 
+const bulkSections = [
+  ["bulk-introduction", "Introduction"],
+  ["bulk-authentication", "Authentication"],
+  ["bulk-integration-flow", "Integration Flow"],
+  ["bulk-endpoint-reference", "Endpoint Reference"],
+  ["bulk-download-template", "Download Template"],
+  ["bulk-upload-beneficiaries", "Upload Beneficiaries"],
+  ["bulk-get-beneficiary-list", "Get Beneficiary List"],
+  ["bulk-process-payout", "Process Bulk Payout"],
+  ["bulk-statuses", "Statuses & Reconciliation"],
+  ["bulk-delete-beneficiaries", "Delete Beneficiaries"],
+];
+
+const payoutSections = [
+  ["payout-introduction", "Introduction"],
+  ["payout-authentication", "Authentication"],
+  ["payout-integration-flow", "Integration Flow"],
+  ["payout-endpoint-reference", "Endpoint Reference"],
+  ["payout-create-request", "Create Payout Request"],
+  ["payout-check-status", "Check Payment Status"],
+  ["payout-check-balance", "Check Payout Balance"],
+  ["payout-callback-section", "Callback Response"],
+  ["payout-statuses", "Statuses & Reconciliation"],
+];
+
+const payinSections = [
+  ["payin-introduction", "Introduction"],
+  ["payin-authentication", "Authentication"],
+  ["payin-integration-flow", "Integration Flow"],
+  ["payin-endpoint-reference", "Endpoint Reference"],
+  ["payin-create-request", "Create Payment Request"],
+  ["payin-check-status", "Check Payment Status"],
+  ["payin-callback-section", "Callback Response"],
+  ["payin-statuses", "Statuses & Reconciliation"],
+];
+
 function CopyButton({ value }) {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState(false);
@@ -802,37 +911,37 @@ function EndpointCard({ endpoint }) {
         <code>{baseUrl}{endpoint.path}</code>
       </p>
 
-      {endpoint.parameters.length > 0 && (
-        <div className="api-docs-parameters">
+      {endpoint.parameters?.length > 0 && (
+        <div className="api-docs-parameters api-docs-table-scroll">
           <h4>Request parameters</h4>
-          <div className="api-docs-table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Field</th>
-                  <th scope="col">Type</th>
-                  <th scope="col">Required</th>
-                  <th scope="col">Description</th>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Parameter</th>
+                <th scope="col">Type</th>
+                <th scope="col">Requirement</th>
+                <th scope="col">Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              {endpoint.parameters.map(([name, type, requirement, description]) => (
+                <tr key={name}>
+                  <td><code>{name}</code></td>
+                  <td>{type}</td>
+                  <td>{requirement}</td>
+                  <td>{description}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {endpoint.parameters.map(([name, type, required, description]) => (
-                  <tr key={name}>
-                    <td><code>{name}</code></td>
-                    <td>{type}</td>
-                    <td>{required}</td>
-                    <td>{description}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
 
       <div className="api-docs-code-grid">
         <CodePanel title="Request | cURL" value={endpoint.request} />
-        <CodePanel title="Response | 200 OK" value={endpoint.response} />
+        {endpoint.response && (
+          <CodePanel title="Response | Success" value={endpoint.response} />
+        )}
         {endpoint.failureResponse && (
           <CodePanel
             title={endpoint.failureStatus ? `Response | ${endpoint.failureStatus}` : "Response | Failed"}
@@ -845,9 +954,868 @@ function EndpointCard({ endpoint }) {
   );
 }
 
+function BulkErrorTable({ title, errors }) {
+  if (!errors.length) return null;
+
+  return (
+    <div className="api-docs-bulk-errors">
+      <h3>{title}</h3>
+      <div className="api-docs-table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">HTTP</th>
+              <th scope="col">Message / Meaning</th>
+              <th scope="col">Cause / Response</th>
+            </tr>
+          </thead>
+          <tbody>
+            {errors.map(([status, message, cause], index) => (
+              <tr key={`${status}-${index}`}>
+                <td><code>{status}</code></td>
+                <td>{message}</td>
+                <td>{cause}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function NumberedSectionHeading({ number, title, subtitle }) {
+  return (
+    <div className="api-docs-bulk-section-heading">
+      <span className="api-docs-bulk-section-number">{number}</span>
+      <div>
+        <h2>{title}</h2>
+        <p>{subtitle}</p>
+      </div>
+    </div>
+  );
+}
+
+function BulkPayoutSections({ doc }) {
+  const endpointById = Object.fromEntries(doc.endpoints.map((endpoint) => [endpoint.id, endpoint]));
+  const processErrors = doc.errors
+    .filter(([, , , endpoint]) => endpoint === "Process bulk payout")
+    .map(([status, message, cause]) => [status, message, cause]);
+  const listErrors = doc.errors
+    .filter(([, , , endpoint]) => endpoint === "Get beneficiary list")
+    .map(([status, message, cause]) => [status, message, cause]);
+  const endpoints = [
+    endpointById["bulk-list"],
+    endpointById["bulk-upload"],
+    endpointById["bulk-process"],
+    endpointById["bulk-template"],
+    endpointById["bulk-clear"],
+    endpointById["bulk-delete"],
+  ];
+
+  return (
+    <section className="api-docs-document api-docs-bulk-document">
+      <div className="api-docs-breadcrumb">
+        API Reference <span>/</span> {doc.label}
+      </div>
+      <div className="api-docs-doc-heading">
+        <div>
+          <h1>{doc.title}</h1>
+          <p className="api-docs-lead">{doc.description}</p>
+        </div>
+        <span className="api-docs-document-meta">
+          {doc.version
+            ? `Version ${doc.version} · ${doc.environment} · Updated ${doc.lastUpdated}`
+            : `Updated ${doc.lastUpdated}`}
+        </span>
+      </div>
+
+      <section className="api-docs-bulk-section" id="bulk-introduction">
+        <NumberedSectionHeading
+          number="01"
+          title="Introduction"
+          subtitle="Everything you need to pay many beneficiaries in one call"
+        />
+        <p>{doc.intro}</p>
+        <p className="api-docs-bulk-confidential">{doc.confidentiality}</p>
+        <div className="api-docs-features">
+          {doc.features.map(([title, description], index) => (
+            <div className="api-docs-feature" key={title}>
+              <span>{String(index + 1).padStart(2, "0")}</span>
+              <strong>{title}</strong>
+              <p>{description}</p>
+            </div>
+          ))}
+        </div>
+        <div className="api-docs-bulk-stats">
+          {doc.documentStats.map(([value, label]) => (
+            <div key={label}>
+              <strong>{value}</strong>
+              <span>{label}</span>
+            </div>
+          ))}
+        </div>
+        <div className="api-docs-base-url">
+          <div>
+            <span>BASE URL</span>
+            <code>{baseUrl}</code>
+          </div>
+          <span className="api-docs-json-badge">REST · JSON</span>
+        </div>
+      </section>
+
+      <section className="api-docs-bulk-section" id="bulk-authentication">
+        <NumberedSectionHeading
+          number="02"
+          title="Authentication"
+          subtitle="Secure every request with your issued tokens"
+        />
+        <p>{doc.auth}</p>
+        <CodePanel title="Request headers | HTTP" value={doc.authExample} />
+        <p className="api-docs-security-note">{doc.warning}</p>
+      </section>
+
+      <section className="api-docs-bulk-section api-docs-flow" id="bulk-integration-flow">
+        <NumberedSectionHeading
+          number="03"
+          title="Integration Flow"
+          subtitle={doc.flow.description}
+        />
+        <ol>
+          {doc.flow.steps.map(([title, detail], index) => (
+            <li key={title}>
+              <span>{String(index + 1).padStart(2, "0")}</span>
+              <strong>{title}</strong>
+              <p>{detail}</p>
+            </li>
+          ))}
+        </ol>
+        <p className="api-docs-note">{doc.notes.template[0]}</p>
+      </section>
+
+      <section className="api-docs-bulk-section" id="bulk-endpoint-reference">
+        <NumberedSectionHeading
+          number="04"
+          title="Endpoint Reference"
+          subtitle="Every endpoint at a glance"
+        />
+        <div className="api-docs-bulk-endpoint-table api-docs-table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Method</th>
+                <th scope="col">Endpoint</th>
+                <th scope="col">Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              {endpoints.map((endpoint) => (
+                <tr key={endpoint.id}>
+                  <td><span className={`api-docs-method api-docs-method-${endpoint.method.toLowerCase()}`}>{endpoint.method}</span></td>
+                  <td><a href={`#${endpoint.id}`}><code>{endpoint.path}</code></a></td>
+                  <td>{endpoint.referenceDescription}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="api-docs-bulk-section" id="bulk-download-template">
+        <NumberedSectionHeading
+          number="05"
+          title="Download Template"
+          subtitle="Always start from the official Excel file"
+        />
+        <EndpointCard endpoint={endpointById["bulk-template"]} />
+      </section>
+
+      <section className="api-docs-bulk-section" id="bulk-upload-beneficiaries">
+        <NumberedSectionHeading
+          number="06"
+          title="Upload Beneficiaries"
+          subtitle="Import beneficiary records from a file"
+        />
+        <EndpointCard endpoint={endpointById["bulk-upload"]} />
+        <p className="api-docs-note">{doc.notes.upload[0]}</p>
+      </section>
+
+      <section className="api-docs-bulk-section" id="bulk-get-beneficiary-list">
+        <NumberedSectionHeading
+          number="07"
+          title="Get Beneficiary List"
+          subtitle="Fetch uploaded records and their IDs"
+        />
+        <EndpointCard endpoint={endpointById["bulk-list"]} />
+        <BulkErrorTable title="Beneficiary list error responses" errors={listErrors} />
+      </section>
+
+      <section className="api-docs-bulk-section" id="bulk-process-payout">
+        <NumberedSectionHeading
+          number="08"
+          title="Process Bulk Payout"
+          subtitle="Initiate payouts for the selected beneficiary records"
+        />
+        <EndpointCard endpoint={endpointById["bulk-process"]} />
+        <h3>Business rules</h3>
+        <ul className="api-docs-bulk-list">
+          {doc.notes.process.map((note) => <li key={note}>{note}</li>)}
+        </ul>
+        <p className="api-docs-security-note">{doc.notes.processWarning}</p>
+        <BulkErrorTable title="Process payout error responses" errors={processErrors} />
+        <div className="api-docs-bulk-errors">
+          <h3>Per-payout outcomes inside results (HTTP 200)</h3>
+          <div className="api-docs-table-scroll">
+            <table className="api-docs-bulk-status-table">
+              <thead>
+                <tr>
+                  <th scope="col">Case</th>
+                  <th scope="col">Returned</th>
+                </tr>
+              </thead>
+              <tbody>
+                {doc.outcomes.map(([caseName, returned]) => (
+                  <tr key={caseName}>
+                    <td>{caseName}</td>
+                    <td>{returned}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section className="api-docs-bulk-section" id="bulk-statuses">
+        <NumberedSectionHeading
+          number="09"
+          title="Statuses & Reconciliation"
+          subtitle="Understand every outcome and retry safely"
+        />
+        <div className="api-docs-table-scroll">
+          <table className="api-docs-bulk-status-table">
+            <thead>
+              <tr>
+                <th scope="col">Status</th>
+                <th scope="col">Meaning</th>
+              </tr>
+            </thead>
+            <tbody>
+              {doc.statuses.map(([status, meaning]) => (
+                <tr key={status}>
+                  <td><code>{status}</code></td>
+                  <td>{meaning}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <h3>Reconciliation notes</h3>
+        <ul className="api-docs-bulk-list">
+          {doc.notes.reconciliation.map((note) => <li key={note}>{note}</li>)}
+        </ul>
+      </section>
+
+      <section className="api-docs-bulk-section" id="bulk-delete-beneficiaries">
+        <NumberedSectionHeading
+          number="10"
+          title="Delete Beneficiaries"
+          subtitle="Remove records that have not been submitted"
+        />
+        <EndpointCard endpoint={endpointById["bulk-clear"]} />
+        <EndpointCard endpoint={endpointById["bulk-delete"]} />
+        <p className="api-docs-security-note">
+          Submitted, processed or otherwise ineligible records cannot be deleted through either endpoint. Deletion is permanent.
+        </p>
+      </section>
+    </section>
+  );
+}
+
+function PayoutSections({ doc }) {
+  const endpointById = Object.fromEntries(doc.endpoints.map((endpoint) => [endpoint.id, endpoint]));
+
+  return (
+    <section className="api-docs-document api-docs-payout-document">
+      <div className="api-docs-breadcrumb">
+        API Reference <span>/</span> {doc.label}
+      </div>
+      <div className="api-docs-doc-heading">
+        <div>
+          <h1>{doc.title}</h1>
+          <p className="api-docs-lead">{doc.description}</p>
+        </div>
+        <span className="api-docs-document-meta">
+          Version {doc.version} · {doc.environment} · Updated {doc.lastUpdated}
+        </span>
+      </div>
+
+      <section className="api-docs-bulk-section" id="payout-introduction">
+        <NumberedSectionHeading
+          number="01"
+          title="Introduction"
+          subtitle="Send, track and reconcile bank payouts from your application"
+        />
+        <p>{doc.intro}</p>
+        <div className="api-docs-features">
+          {doc.features.map(([title, description], index) => (
+            <div className="api-docs-feature" key={title}>
+              <span>{String(index + 1).padStart(2, "0")}</span>
+              <strong>{title}</strong>
+              <p>{description}</p>
+            </div>
+          ))}
+        </div>
+        <div className="api-docs-base-url">
+          <div>
+            <span>BASE URL</span>
+            <code>{baseUrl}</code>
+          </div>
+          <span className="api-docs-json-badge">REST · JSON</span>
+        </div>
+      </section>
+
+      <section className="api-docs-bulk-section" id="payout-authentication">
+        <NumberedSectionHeading
+          number="02"
+          title="Authentication"
+          subtitle="Authenticate requests using your Spay-issued token"
+        />
+        <p>{doc.auth}</p>
+        <CodePanel title="Request headers" value={doc.authExample} />
+        <p className="api-docs-security-note">{doc.warning}</p>
+      </section>
+
+      <section className="api-docs-bulk-section api-docs-flow" id="payout-integration-flow">
+        <NumberedSectionHeading
+          number="03"
+          title="Integration Flow"
+          subtitle={doc.flow.description}
+        />
+        <ol>
+          {doc.flow.steps.map(([title, detail], index) => (
+            <li key={title}>
+              <span>{String(index + 1).padStart(2, "0")}</span>
+              <strong>{title}</strong>
+              <p>{detail}</p>
+            </li>
+          ))}
+        </ol>
+        <p className="api-docs-note">{doc.notes[0]}</p>
+      </section>
+
+      <section className="api-docs-bulk-section" id="payout-endpoint-reference">
+        <NumberedSectionHeading
+          number="04"
+          title="Endpoint Reference"
+          subtitle="Three REST endpoints for creating, checking and funding payouts"
+        />
+        <div className="api-docs-bulk-endpoint-table api-docs-table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Method</th>
+                <th scope="col">Endpoint</th>
+                <th scope="col">Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              {doc.endpoints.map((endpoint) => (
+                <tr key={endpoint.id}>
+                  <td>
+                    <span className={`api-docs-method api-docs-method-${endpoint.method.toLowerCase()}`}>
+                      {endpoint.method}
+                    </span>
+                  </td>
+                  <td>
+                    <a href={`#${endpoint.id}`}><code>{endpoint.path}</code></a>
+                  </td>
+                  <td>{endpoint.referenceDescription}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="api-docs-bulk-section" id="payout-create-request">
+        <NumberedSectionHeading
+          number="05"
+          title="Create Payout Request"
+          subtitle="Initiate a bank transfer to your beneficiary"
+        />
+        <EndpointCard endpoint={endpointById["payout-request"]} />
+      </section>
+
+      <section className="api-docs-bulk-section" id="payout-check-status">
+        <NumberedSectionHeading
+          number="06"
+          title="Check Payment Status"
+          subtitle="Fetch the latest outcome using your merchant order ID"
+        />
+        <EndpointCard endpoint={endpointById["payout-status"]} />
+      </section>
+
+      <section className="api-docs-bulk-section" id="payout-check-balance">
+        <NumberedSectionHeading
+          number="07"
+          title="Check Payout Balance"
+          subtitle="Read your available balance in INR"
+        />
+        <EndpointCard endpoint={endpointById["payout-balance"]} />
+      </section>
+
+      <section className="api-docs-bulk-section" id="payout-callback-section">
+        <NumberedSectionHeading
+          number="08"
+          title="Callback Response"
+          subtitle={doc.callback.description}
+        />
+        <p className="api-docs-endpoint-url">
+          <span>Your callback endpoint</span>
+          <code>{doc.callback.url}</code>
+        </p>
+        <div className="api-docs-code-grid">
+          <CodePanel title="Callback | Success" value={doc.callback.response} />
+          <CodePanel title="Callback | Failed" value={doc.callback.failureResponse} />
+        </div>
+        <div className="api-docs-parameters api-docs-table-scroll">
+          <h4>Callback fields</h4>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Field</th>
+                <th scope="col">Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              {doc.callback.fields.map(([field, description]) => (
+                <tr key={field}>
+                  <td><code>{field}</code></td>
+                  <td>{description}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="api-docs-note">{doc.callback.note}</p>
+      </section>
+
+      <section className="api-docs-bulk-section" id="payout-statuses">
+        <NumberedSectionHeading
+          number="09"
+          title="Statuses & Reconciliation"
+          subtitle="Interpret results consistently and reconcile before retrying"
+        />
+        <div className="api-docs-table-scroll">
+          <table className="api-docs-bulk-status-table">
+            <thead>
+              <tr>
+                <th scope="col">Status</th>
+                <th scope="col">Meaning</th>
+              </tr>
+            </thead>
+            <tbody>
+              {doc.statuses.map(([status, meaning]) => (
+                <tr key={status}>
+                  <td><code>{status}</code></td>
+                  <td>{meaning}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="api-docs-bulk-errors">
+          <h3>Error responses</h3>
+          <div className="api-docs-table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">HTTP</th>
+                  <th scope="col">Message / Meaning</th>
+                  <th scope="col">Cause / Response</th>
+                  <th scope="col">Endpoint</th>
+                </tr>
+              </thead>
+              <tbody>
+                {doc.errors.map(([status, message, cause, endpoint], index) => (
+                  <tr key={`${status}-${index}`}>
+                    <td><code>{status}</code></td>
+                    <td>{message}</td>
+                    <td>{cause}</td>
+                    <td>{endpoint}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <ul className="api-docs-bulk-list">
+          {doc.notes.slice(1).map((note) => <li key={note}>{note}</li>)}
+        </ul>
+      </section>
+    </section>
+  );
+}
+
+function PayinErrorTable({ title, errors }) {
+  if (!errors.length) return null;
+
+  return (
+    <div className="api-docs-bulk-errors">
+      <h3>{title}</h3>
+      <div className="api-docs-table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">HTTP</th>
+              <th scope="col">Message</th>
+              <th scope="col">Cause</th>
+            </tr>
+          </thead>
+          <tbody>
+            {errors.map(([status, message, cause], index) => (
+              <tr key={`${status}-${index}`}>
+                <td><code>{status}</code></td>
+                <td>{message}</td>
+                <td>{cause}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function PayinSections({ doc }) {
+  const endpointById = Object.fromEntries(doc.endpoints.map((endpoint) => [endpoint.id, endpoint]));
+  const createErrors = doc.errors
+    .filter(([, , , endpoint]) => endpoint === "Create payment request")
+    .map(([status, message, cause]) => [status, message, cause]);
+  const statusErrors = doc.errors
+    .filter(([, , , endpoint]) => endpoint === "Check payment status")
+    .map(([status, message, cause]) => [status, message, cause]);
+
+  return (
+    <section className="api-docs-document api-docs-payin-document">
+      <div className="api-docs-breadcrumb">
+        API Reference <span>/</span> {doc.label}
+      </div>
+      <div className="api-docs-doc-heading">
+        <div>
+          <h1>{doc.title}</h1>
+          <p className="api-docs-lead">{doc.description}</p>
+        </div>
+        <span className="api-docs-document-meta">
+          Version {doc.version} · {doc.environment} · Updated {doc.lastUpdated}
+        </span>
+      </div>
+
+      <section className="api-docs-bulk-section" id="payin-introduction">
+        <NumberedSectionHeading
+          number="01"
+          title="Introduction"
+          subtitle="Everything you need to collect UPI payments"
+        />
+        <p>{doc.intro}</p>
+        <div className="api-docs-features">
+          {doc.features.map(([title, description], index) => (
+            <div className="api-docs-feature" key={title}>
+              <span>{String(index + 1).padStart(2, "0")}</span>
+              <strong>{title}</strong>
+              <p>{description}</p>
+            </div>
+          ))}
+        </div>
+        <div className="api-docs-base-url">
+          <div>
+            <span>BASE URL</span>
+            <code>{baseUrl}</code>
+          </div>
+          <span className="api-docs-json-badge">REST · JSON · UPI · QR STRING · CALLBACKS</span>
+        </div>
+        <div className="api-docs-bulk-stats">
+          {doc.documentStats.map(([value, label]) => (
+            <div key={label}>
+              <strong>{value}</strong>
+              <span>{label}</span>
+            </div>
+          ))}
+        </div>
+        <p className="api-docs-bulk-confidential">{doc.confidentiality}</p>
+      </section>
+
+      <section className="api-docs-bulk-section" id="payin-authentication">
+        <NumberedSectionHeading
+          number="02"
+          title="Authentication"
+          subtitle="Authenticate every request with your Spay token"
+        />
+        <p>{doc.auth}</p>
+        <div className="api-docs-code-grid">
+          {doc.authExamples.map(([title, value]) => (
+            <CodePanel key={title} title={title} value={value} />
+          ))}
+        </div>
+        <p className="api-docs-security-note">{doc.warning}</p>
+      </section>
+
+      <section className="api-docs-bulk-section api-docs-flow" id="payin-integration-flow">
+        <NumberedSectionHeading
+          number="03"
+          title="Integration Flow"
+          subtitle={doc.flow.description}
+        />
+        <ol>
+          {doc.flow.steps.map(([title, detail], index) => (
+            <li key={title}>
+              <span>{String(index + 1).padStart(2, "0")}</span>
+              <strong>{title}</strong>
+              <p>{detail}</p>
+            </li>
+          ))}
+        </ol>
+        <p className="api-docs-note">{doc.notes[0]}</p>
+      </section>
+
+      <section className="api-docs-bulk-section" id="payin-endpoint-reference">
+        <NumberedSectionHeading
+          number="04"
+          title="Endpoint Reference"
+          subtitle="Every endpoint at a glance"
+        />
+        <div className="api-docs-bulk-endpoint-table api-docs-table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Method</th>
+                <th scope="col">Endpoint</th>
+                <th scope="col">Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              {doc.endpoints.map((endpoint) => (
+                <tr key={endpoint.id}>
+                  <td>
+                    <span className={`api-docs-method api-docs-method-${endpoint.method.toLowerCase()}`}>
+                      {endpoint.method}
+                    </span>
+                  </td>
+                  <td>
+                    <a href={`#${endpoint.id}`}><code>{endpoint.path}</code></a>
+                  </td>
+                  <td>{endpoint.referenceDescription}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="api-docs-bulk-section" id="payin-create-request">
+        <NumberedSectionHeading
+          number="05"
+          title="Create Payment Request"
+          subtitle="Generate a UPI payment string"
+        />
+        <EndpointCard endpoint={endpointById["payin-request"]} />
+        <PayinErrorTable title="Create payment request errors" errors={createErrors} />
+      </section>
+
+      <section className="api-docs-bulk-section" id="payin-check-status">
+        <NumberedSectionHeading
+          number="06"
+          title="Check Payment Status"
+          subtitle="Query the outcome of a payment"
+        />
+        <EndpointCard endpoint={endpointById["payin-status"]} />
+        <PayinErrorTable title="Payment status errors" errors={statusErrors} />
+      </section>
+
+      <section className="api-docs-bulk-section" id="payin-callback-section">
+        <NumberedSectionHeading
+          number="07"
+          title="Callback Response"
+          subtitle="Notifications sent to your server"
+        />
+        <p>{doc.callback.description}</p>
+        <p className="api-docs-endpoint-url">
+          <span>Your callback endpoint</span>
+          <code>{doc.callback.url}</code>
+        </p>
+        <div className="api-docs-code-grid">
+          <CodePanel title="Callback | Success" value={doc.callback.response} />
+          <CodePanel title="Callback | Failed" value={doc.callback.failureResponse} />
+        </div>
+        <div className="api-docs-parameters api-docs-table-scroll">
+          <h4>Callback fields</h4>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Field</th>
+                <th scope="col">Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              {doc.callback.fields.map(([field, description]) => (
+                <tr key={field}>
+                  <td><code>{field}</code></td>
+                  <td>{description}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="api-docs-note">{doc.callback.timeoutNote}</p>
+      </section>
+
+      <section className="api-docs-bulk-section" id="payin-statuses">
+        <NumberedSectionHeading
+          number="08"
+          title="Statuses & Reconciliation"
+          subtitle="Understand every outcome"
+        />
+        <div className="api-docs-table-scroll">
+          <table className="api-docs-bulk-status-table">
+            <thead>
+              <tr>
+                <th scope="col">Status</th>
+                <th scope="col">Meaning</th>
+              </tr>
+            </thead>
+            <tbody>
+              {doc.statuses.map(([status, meaning]) => (
+                <tr key={status}>
+                  <td><code>{status}</code></td>
+                  <td>{meaning}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <ul className="api-docs-bulk-list">
+          {doc.notes.slice(1).map((note) => <li key={note}>{note}</li>)}
+        </ul>
+      </section>
+    </section>
+  );
+}
+
+function getApiSearchResults(query) {
+  const normalizedQuery = query.trim().toLowerCase();
+  if (!normalizedQuery) return [];
+
+  const results = [];
+  const introductionText = [
+    "Introduction",
+    "API Reference",
+    "Explore the Payin, Payout, Bulk Payout, and Gateway APIs.",
+    "Base URL authentication UAT environment",
+  ].join(" ").toLowerCase();
+
+  if (introductionText.includes(normalizedQuery)) {
+    results.push({
+      key: "introduction",
+      category: "GETTING STARTED",
+      title: "Introduction",
+      description: "Overview, base URL, and getting started with Spay APIs.",
+      docId: "introduction",
+    });
+  }
+
+  navItems.forEach(({ id, label }) => {
+    const doc = apiDocs[id];
+    const docText = [
+      label,
+      doc.title,
+      doc.description,
+      doc.searchTerms,
+      doc.intro,
+      doc.auth,
+      doc.warning,
+      doc.environment,
+      doc.confidentiality,
+      doc.version,
+      doc.flow?.description,
+      ...(doc.features ?? []).flat(),
+      ...(doc.documentStats ?? []).flat(),
+      ...(doc.flow?.steps ?? []).flat(),
+      ...(doc.outcomes ?? []).flat(),
+      ...(Array.isArray(doc.notes) ? doc.notes : Object.values(doc.notes ?? {}).flat()),
+      ...(doc.errors ?? []).flat(),
+      ...(doc.statuses ?? []).flat(),
+    ].join(" ").toLowerCase();
+
+    if (docText.includes(normalizedQuery)) {
+      results.push({
+        key: `doc-${id}`,
+        category: "API REFERENCE",
+        title: doc.title,
+        description: doc.description,
+        docId: id,
+      });
+    }
+
+    if (id === "bulk") {
+      bulkSections.forEach(([targetId, title], index) => {
+        if (!title.toLowerCase().includes(normalizedQuery)) return;
+
+        results.push({
+          key: `section-${targetId}`,
+          category: "BULK PAYOUT SECTIONS",
+          title,
+          description: `Jump to section ${index + 1} of the Bulk Payout API.`,
+          docId: id,
+          targetId,
+        });
+      });
+    }
+
+    (doc.endpoints ?? []).forEach((endpoint) => {
+      const endpointText = [
+        endpoint.method,
+        endpoint.path,
+        endpoint.referenceDescription,
+        endpoint.summary,
+        endpoint.request,
+        endpoint.response,
+        endpoint.failureResponse,
+        endpoint.note,
+        ...(endpoint.parameters ?? []).flat(),
+      ].join(" ").toLowerCase();
+
+      if (endpointText.includes(normalizedQuery)) {
+        results.push({
+          key: `endpoint-${id}-${endpoint.id}`,
+          category: label.toUpperCase(),
+          title: `${endpoint.method} ${endpoint.path}`,
+          description: endpoint.summary,
+          docId: id,
+          targetId: endpoint.id,
+        });
+      }
+    });
+  });
+
+  return results;
+}
+
 function ApiReference() {
   const [selectedDoc, setSelectedDoc] = useState("introduction");
   const [search, setSearch] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [activeSearchResultIndex, setActiveSearchResultIndex] = useState(0);
+  const [pendingSearchTarget, setPendingSearchTarget] = useState(null);
+  const searchInputRef = useRef(null);
+
+  const searchResults = getApiSearchResults(search);
+  const groupedSearchResults = searchResults.reduce((groups, result) => {
+    if (!groups[result.category]) groups[result.category] = [];
+    groups[result.category].push(result);
+    return groups;
+  }, {});
+  const activeSearchResult = searchResults[activeSearchResultIndex];
 
   const matchingItems = navItems.filter(({ id, label }) => {
     const doc = apiDocs[id];
@@ -858,6 +1826,7 @@ function ApiReference() {
       doc.searchTerms,
       ...(doc.endpoints ?? []).flatMap((endpoint) => [
         endpoint.path,
+        endpoint.referenceDescription,
         endpoint.method,
         endpoint.summary,
       ]),
@@ -867,9 +1836,83 @@ function ApiReference() {
   const doc = apiDocs[selectedDoc];
 
   const selectDoc = (id) => {
+    setPendingSearchTarget(null);
     setSelectedDoc(id);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  const closeSearch = () => {
+    setSearchOpen(false);
+    setSearch("");
+    setActiveSearchResultIndex(0);
+  };
+
+  const selectSearchResult = (result) => {
+    setSelectedDoc(result.docId);
+    setPendingSearchTarget(
+      result.targetId ? { docId: result.docId, targetId: result.targetId } : null,
+    );
+    setSearchOpen(false);
+    setSearch("");
+    setActiveSearchResultIndex(0);
+
+    if (!result.targetId) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  const handleSearchKeyDown = (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeSearch();
+      return;
+    }
+    if (event.key === "ArrowDown" && searchResults.length > 0) {
+      event.preventDefault();
+      setActiveSearchResultIndex((index) => (index + 1) % searchResults.length);
+      return;
+    }
+    if (event.key === "ArrowUp" && searchResults.length > 0) {
+      event.preventDefault();
+      setActiveSearchResultIndex((index) =>
+        (index - 1 + searchResults.length) % searchResults.length,
+      );
+      return;
+    }
+    if (event.key === "Enter" && activeSearchResult) {
+      event.preventDefault();
+      selectSearchResult(activeSearchResult);
+    }
+  };
+
+  useEffect(() => {
+    if (!searchOpen) return undefined;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const frameId = window.requestAnimationFrame(() => {
+      searchInputRef.current?.focus();
+    });
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.cancelAnimationFrame(frameId);
+    };
+  }, [searchOpen]);
+
+  useEffect(() => {
+    if (!pendingSearchTarget || pendingSearchTarget.docId !== selectedDoc) return undefined;
+
+    const frameId = window.requestAnimationFrame(() => {
+      document.getElementById(pendingSearchTarget.targetId)?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+      setPendingSearchTarget(null);
+    });
+
+    return () => window.cancelAnimationFrame(frameId);
+  }, [pendingSearchTarget, selectedDoc]);
 
   return (
     <div className="api-docs-page">
@@ -893,21 +1936,140 @@ function ApiReference() {
             onClick={() => selectDoc("introduction")}
             aria-label="Spay API documentation home"
           >
-            <span className="api-docs-brand-mark">S</span>
-            <span>Spay<span> · API docs</span></span>
+            <img src={spayLogo} alt="Spay" className="api-docs-brand-logo" />
+            <span className="api-docs-brand-label">API docs</span>
           </button>
-          <label className="api-docs-search api-docs-header-search">
+          <button
+            type="button"
+            className="api-docs-search api-docs-header-search api-docs-search-trigger"
+            onClick={() => setSearchOpen(true)}
+            aria-haspopup="dialog"
+            aria-expanded={searchOpen}
+            aria-label="Search API documentation"
+          >
             <Search size={16} aria-hidden="true" />
-            <input
-              type="search"
-              placeholder="Search API documentation"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              aria-label="Search API documentation"
-            />
-          </label>
+            <span>Search API documentation</span>
+          </button>
         </div>
       </header>
+
+      {searchOpen && (
+        <div
+          className="api-docs-search-overlay"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) closeSearch();
+          }}
+        >
+          <section
+            className="api-docs-search-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Search API documentation"
+          >
+            <div className="api-docs-search-dialog-bar">
+              <Search size={19} aria-hidden="true" />
+              <input
+                ref={searchInputRef}
+                type="search"
+                placeholder="Search API documentation..."
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setActiveSearchResultIndex(0);
+                }}
+                onKeyDown={handleSearchKeyDown}
+                aria-label="Search API documentation"
+                aria-controls="api-docs-search-results"
+                aria-activedescendant={
+                  activeSearchResult
+                    ? `api-docs-search-result-${activeSearchResult.key}`
+                    : undefined
+                }
+              />
+              {search && (
+                <button
+                  type="button"
+                  className="api-docs-search-clear"
+                  onClick={() => {
+                    setSearch("");
+                    setActiveSearchResultIndex(0);
+                    searchInputRef.current?.focus();
+                  }}
+                >
+                  Clear
+                </button>
+              )}
+              <button
+                type="button"
+                className="api-docs-search-close"
+                onClick={closeSearch}
+                aria-label="Close search"
+              >
+                <X size={19} aria-hidden="true" />
+              </button>
+            </div>
+
+            <div
+              className="api-docs-search-results"
+              id="api-docs-search-results"
+              role="listbox"
+              aria-label="Search results"
+            >
+              {!search.trim() ? (
+                <p className="api-docs-search-hint">
+                  Search API names, endpoints, parameters, and documentation.
+                </p>
+              ) : searchResults.length === 0 ? (
+                <p className="api-docs-search-empty">
+                  No results found for “{search.trim()}”.
+                </p>
+              ) : (
+                Object.entries(groupedSearchResults).map(([category, results]) => (
+                  <section className="api-docs-search-group" key={category}>
+                    <h2>{category}</h2>
+                    {results.map((result) => {
+                      const resultIndex = searchResults.findIndex(
+                        ({ key }) => key === result.key,
+                      );
+                      return (
+                        <button
+                          type="button"
+                          className={`api-docs-search-result ${resultIndex === activeSearchResultIndex ? "is-active" : ""
+                            }`}
+                          id={`api-docs-search-result-${result.key}`}
+                          role="option"
+                          aria-selected={resultIndex === activeSearchResultIndex}
+                          key={result.key}
+                          onMouseEnter={() => setActiveSearchResultIndex(resultIndex)}
+                          onClick={() => selectSearchResult(result)}
+                        >
+                          <span className="api-docs-search-result-icon" aria-hidden="true">
+                            {result.targetId ? <Hash size={17} /> : <Code2 size={17} />}
+                          </span>
+                          <span className="api-docs-search-result-copy">
+                            <strong>{result.title}</strong>
+                            <small>{result.description}</small>
+                          </span>
+                          <span className="api-docs-search-result-enter" aria-hidden="true">
+                            ↵
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </section>
+                ))
+              )}
+            </div>
+
+            <footer className="api-docs-search-footer">
+              <span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
+              <span><kbd>Enter</kbd> Select</span>
+              <span><kbd>Esc</kbd> Close</span>
+              <span className="api-docs-search-footer-brand">Spay API docs</span>
+            </footer>
+          </section>
+        </div>
+      )}
 
       <div className="api-docs-layout">
         <aside className="api-docs-sidebar" aria-label="API documentation">
@@ -950,17 +2112,6 @@ function ApiReference() {
                 endpoints, review request and response examples, and start integrating.
               </p>
 
-              <div className="api-docs-callout">
-                <span className="api-docs-callout-icon">i</span>
-                <div>
-                  <strong>Start in the UAT environment</strong>
-                  <p>
-                    These reference examples use the testing base URL. Ask your
-                    Spay contact for your API credentials before making requests.
-                  </p>
-                </div>
-              </div>
-
               <h2 className="api-docs-section-title">Choose an API</h2>
               <div className="api-docs-api-cards">
                 {navItems.map(({ id }) => (
@@ -988,6 +2139,12 @@ function ApiReference() {
                 </p>
               </section>
             </section>
+          ) : selectedDoc === "bulk" ? (
+            <BulkPayoutSections doc={doc} />
+          ) : selectedDoc === "payout" ? (
+            <PayoutSections doc={doc} />
+          ) : selectedDoc === "payin" ? (
+            <PayinSections doc={doc} />
           ) : (
             <section className="api-docs-document">
               <div className="api-docs-breadcrumb">
@@ -1133,6 +2290,18 @@ function ApiReference() {
           <p>ON THIS PAGE</p>
           {selectedDoc === "introduction" ? (
             <a href="#authentication">Security</a>
+          ) : selectedDoc === "bulk" ? (
+            bulkSections.map(([id, label]) => (
+              <a href={`#${id}`} key={id}>{label}</a>
+            ))
+          ) : selectedDoc === "payout" ? (
+            payoutSections.map(([id, label]) => (
+              <a href={`#${id}`} key={id}>{label}</a>
+            ))
+          ) : selectedDoc === "payin" ? (
+            payinSections.map(([id, label]) => (
+              <a href={`#${id}`} key={id}>{label}</a>
+            ))
           ) : (
             <>
               <a href="#authentication">Authentication</a>

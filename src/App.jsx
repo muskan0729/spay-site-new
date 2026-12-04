@@ -59,6 +59,7 @@ function App() {
       <Routes>
         <Route path="/phonepe/checkout" element={<PhonePeCheckout />} />
         <Route path="/phonepe/callback" element={<PhonePeCallback />} />
+        <Route path="/api-reference" element={<ApiReference />} />
         {/* ================= MAIN WEBSITE ================= */}
         <Route path="/" element={<Layout />}>
           <Route index element={<Home />} />

@@ -225,27 +225,48 @@ const Candidates = () => {
       alert('No resume available for this candidate');
       return;
     }
-    
-    const previewUrl = `${API_BASE_URL}/admin/candidates/${candidate.id}/resume/preview`;
+
+    const resumePath = candidate.resume.replace(/^\/+/, '');
+    const previewUrl = /^https?:\/\//i.test(resumePath)
+      ? resumePath
+      : `${import.meta.env.VITE_IMAGE_URL.replace(/\/+$/, '')}/${resumePath}`;
     console.log('Preview URL:', previewUrl);
     window.open(previewUrl, '_blank');
   };
 
-  const downloadResume = (candidate) => {
+  const downloadResume = async (candidate) => {
     if (!hasResume(candidate)) {
       alert('No resume available for this candidate');
       return;
     }
-    
-    const downloadUrl = `${API_BASE_URL}/admin/candidates/${candidate.id}/resume/download`;
+
+    const resumePath = candidate.resume.replace(/^\/+/, '');
+    const downloadUrl = /^https?:\/\//i.test(resumePath)
+      ? resumePath
+      : `${import.meta.env.VITE_IMAGE_URL.replace(/\/+$/, '')}/${resumePath}`;
     console.log('Download URL:', downloadUrl);
-    
-    const link = document.createElement('a');
-    link.href = downloadUrl;
-    link.setAttribute('download', '');
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+
+    try {
+      const requestUrl = import.meta.env.DEV && !/^https?:\/\//i.test(resumePath)
+        ? `/storage-proxy/${resumePath}`
+        : downloadUrl;
+      const response = await fetch(requestUrl);
+      if (!response.ok) {
+        throw new Error(`Download request failed (${response.status})`);
+      }
+
+      const fileUrl = window.URL.createObjectURL(await response.blob());
+      const link = document.createElement('a');
+      link.href = fileUrl;
+      link.download = resumePath.split('/').pop() || 'resume.pdf';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.setTimeout(() => window.URL.revokeObjectURL(fileUrl), 1000);
+    } catch (error) {
+      console.error('Error downloading resume:', error);
+      alert('Failed to download resume. Please try again.');
+    }
   };
 
   /* ================= EXPORT CSV ================= */

@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useNavigate, Link } from "react-router-dom";
+import { Code2 } from "lucide-react";
 import logo from "../assets/images/logo.png";
 const Header = () => {
   const { user, logout } = useAuth();
@@ -9,11 +10,14 @@ const Header = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [featuresOpen, setFeaturesOpen] = useState(false);
   const [productsOpen, setProductsOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const [mobileFeaturesOpen, setMobileFeaturesOpen] = useState(false);
   const [mobileProductsOpen, setMobileProductsOpen] = useState(false);
+  const [mobileAboutOpen, setMobileAboutOpen] = useState(false);
 
   const featuresRef = useRef(null);
   const productsRef = useRef(null);
+  const aboutRef = useRef(null);
   const mobileMenuRef = useRef(null);
 
   const handleLogout = () => {
@@ -26,8 +30,10 @@ const Header = () => {
     setMenuOpen(false);
     setFeaturesOpen(false);
     setProductsOpen(false);
+    setAboutOpen(false);
     setMobileFeaturesOpen(false);
     setMobileProductsOpen(false);
+    setMobileAboutOpen(false);
   };
 
   // Close dropdowns/mobile menu when clicking outside
@@ -38,6 +44,9 @@ const Header = () => {
       }
       if (productsRef.current && !productsRef.current.contains(event.target)) {
         setProductsOpen(false);
+      }
+      if (aboutRef.current && !aboutRef.current.contains(event.target)) {
+        setAboutOpen(false);
       }
       if (
         mobileMenuRef.current &&
@@ -78,7 +87,47 @@ const Header = () => {
           <div className="nav-center">
             <ul className="desktop-nav">
               <NavItem name="Home" to="/" onClick={closeAllMenus} />
-              <NavItem name="About" to="/about-us" onClick={closeAllMenus} />
+              {/* About Dropdown */}
+              <li className="dropdown-wrapper" ref={aboutRef}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAboutOpen(!aboutOpen);
+                    setFeaturesOpen(false);
+                    setProductsOpen(false);
+                  }}
+                  className="nav-link dropdown-toggle"
+                >
+                  About
+                  <Chevron open={aboutOpen} />
+                </button>
+                {aboutOpen && (
+                  <Dropdown>
+                    <DropItem to="/about-us" onClick={closeAllMenus}>
+                      About Us
+                    </DropItem>
+                    <DropItem to="/contact-us" onClick={closeAllMenus}>
+                      Contact
+                    </DropItem>
+                    <DropItem to="/careers" onClick={closeAllMenus}>
+                      Careers
+                    </DropItem>
+                  </Dropdown>
+                )}
+              </li>
+
+              <li>
+                <Link
+                  to="/api-reference"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={closeAllMenus}
+                  className="nav-link"
+                >
+                  <Code2 size={16} aria-hidden="true" />
+                  Developers
+                </Link>
+              </li>
 
               {/* Features Dropdown */}
               <li className="dropdown-wrapper" ref={featuresRef}>
@@ -87,6 +136,7 @@ const Header = () => {
                   onClick={() => {
                     setFeaturesOpen(!featuresOpen);
                     setProductsOpen(false);
+                    setAboutOpen(false);
                   }}
                   className="nav-link dropdown-toggle"
                 >
@@ -112,6 +162,7 @@ const Header = () => {
                   onClick={() => {
                     setProductsOpen(!productsOpen);
                     setFeaturesOpen(false);
+                    setAboutOpen(false);
                   }}
                   className="nav-link dropdown-toggle"
                 >
@@ -126,7 +177,7 @@ const Header = () => {
                       rel="noopener noreferrer"
                       onClick={closeAllMenus}
                     >
-                       Sign In
+                      Sign In
                     </DropItem>
 
                     <DropItem
@@ -135,7 +186,7 @@ const Header = () => {
                       rel="noopener noreferrer"
                       onClick={closeAllMenus}
                     >
-                       Sign Up
+                      Sign Up
                     </DropItem>
 
                     <DropItem to="/upi-autopay" onClick={closeAllMenus}>
@@ -161,14 +212,6 @@ const Header = () => {
               />
 
               <NavItem name="Blogs" to="/blogs" onClick={closeAllMenus} />
-
-              <NavItem name="Careers" to="/careers" onClick={closeAllMenus} />
-              <NavItem
-                name="Contact"
-                to="/contact-us"
-                onClick={closeAllMenus}
-              />
-              
 
               {user?.role === "admin" && (
                 <NavItem name="Dashboard" to="/admin" onClick={closeAllMenus} />
@@ -206,11 +249,45 @@ const Header = () => {
           <div className="mobile-menu" ref={mobileMenuRef}>
             <div className="mobile-menu-content">
               <MobileNavItem name="Home" to="/" onClick={closeAllMenus} />
-              <MobileNavItem
-                name="About"
-                to="/about-us"
+              <div className="mobile-dropdown">
+                <div
+                  className="mobile-dropdown-toggle"
+                  onClick={() => {
+                    setMobileAboutOpen(!mobileAboutOpen);
+                    setMobileFeaturesOpen(false);
+                    setMobileProductsOpen(false);
+                  }}
+                >
+                  About
+                  <Chevron open={mobileAboutOpen} />
+                </div>
+                {mobileAboutOpen && (
+                  <div className="mobile-dropdown-items">
+                    <Link to="/about-us" onClick={closeAllMenus}>
+                      About Us
+                    </Link>
+                    <Link to="/contact-us" onClick={closeAllMenus}>
+                      Contact
+                    </Link>
+                    <Link to="/careers" onClick={closeAllMenus}>
+                      Careers
+                    </Link>
+                  </div>
+                )}
+              </div>
+
+              <Link
+                to="/api-reference"
+                target="_blank"
+                rel="noopener noreferrer"
                 onClick={closeAllMenus}
-              />
+                className="mobile-nav-item"
+              >
+                <span className="flex items-center gap-2">
+                  <Code2 size={16} aria-hidden="true" />
+                  Developers
+                </span>
+              </Link>
 
               {/* Mobile Features */}
               <div className="mobile-dropdown">
@@ -219,6 +296,7 @@ const Header = () => {
                   onClick={() => {
                     setMobileFeaturesOpen(!mobileFeaturesOpen);
                     setMobileProductsOpen(false);
+                    setMobileAboutOpen(false);
                   }}
                 >
                   Features
@@ -243,6 +321,7 @@ const Header = () => {
                   onClick={() => {
                     setMobileProductsOpen(!mobileProductsOpen);
                     setMobileFeaturesOpen(false);
+                    setMobileAboutOpen(false);
                   }}
                 >
                   Products
@@ -271,22 +350,11 @@ const Header = () => {
                 to="/integration"
                 onClick={closeAllMenus}
               />
-               <MobileNavItem
+              <MobileNavItem
                 name=" Blogs"
                 to="/blogs"
                 onClick={closeAllMenus}
               />
-              <MobileNavItem
-                name="Careers"
-                to="/careers"
-                onClick={closeAllMenus}
-              />
-              <MobileNavItem
-                name="Contact"
-                to="/contact-us"
-                onClick={closeAllMenus}
-              />
-
               {user?.role === "admin" && (
                 <MobileNavItem
                   name="Dashboard"
@@ -495,6 +563,14 @@ const Header = () => {
           background: #f9fafb;
         }
 
+        .dropdown-action {
+          width: 100%;
+          border: 0;
+          background: transparent;
+          text-align: left;
+          cursor: pointer;
+        }
+
         /* Mobile Menu */
         .mobile-menu {
           background: white;
@@ -543,6 +619,18 @@ const Header = () => {
 
         .mobile-dropdown-items a:hover {
           color: #000;
+        }
+
+        .mobile-dropdown-action {
+          width: 100%;
+          border: 0;
+          padding: 10px 0;
+          background: transparent;
+          color: #4b5563;
+          font-size: 14px;
+          text-align: left;
+          border-bottom: 1px solid #f0f0f0;
+          cursor: pointer;
         }
 
         .mobile-nav-item {
@@ -665,8 +753,8 @@ const Dropdown = ({ children }) => (
   <div className="dropdown-menu">{children}</div>
 );
 
-const DropItem = ({ to, onClick, children }) => (
-  <Link to={to} onClick={onClick} className="dropdown-item">
+const DropItem = ({ to, onClick, children, target, rel }) => (
+  <Link to={to} target={target} rel={rel} onClick={onClick} className="dropdown-item">
     {children}
   </Link>
 );

@@ -14,6 +14,12 @@ export default defineConfig({
         secure: true,
         rewrite: (path) => path.replace(/^\/api-proxy/, ""),
       },
+      "/storage-proxy": {
+        target: "https://spay.live/spayliveBackend/public",
+        changeOrigin: true,
+        secure: true,
+        rewrite: (path) => path.replace(/^\/storage-proxy/, "/storage"),
+      },
     },
   },
 });

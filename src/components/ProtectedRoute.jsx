@@ -6,7 +6,7 @@ const ProtectedRoute = ({ children, role }) => {
 
   // 1️⃣ Not logged in
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/" replace />;
   }
 
   // 2️⃣ Logged in but wrong role

@@ -52,6 +52,7 @@ import ProjectDetail from "./admin/pages/projects/ProjectDetail";
 import MyTasks from "./admin/pages/tasks/MyTasks";
 import SubmitDailyReport from "./admin/pages/reports/SubmitDailyReport";
 import ReportRecipients from "./admin/pages/reports/ReportRecipients";
+import AllDailyReports from "./admin/pages/reports/AllDailyReports";
 
 
 
@@ -117,6 +118,9 @@ function App() {
           <Route path="daily-report" element={<SubmitDailyReport />} />
           <Route path="report-recipients" element={<ReportRecipients />} />
           <Route path="employee-profile/:id" element={<EmployeeProfile />} />
+          <Route path="all-reports" element={<AllDailyReports />} />
+<Route path="daily-report" element={<SubmitDailyReport />} />
+
 
         </Route>
       </Routes>

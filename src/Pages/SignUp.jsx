@@ -14,6 +14,9 @@ const SignUp = () => {
     password: "",
     confirmPassword: "",
     address: "",
+    city: "",
+    state: "",
+    pincode: "",
   });
 
   const [errors, setErrors] = useState({});
@@ -38,7 +41,11 @@ const SignUp = () => {
   ];
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
+    let { name, value } = e.target;
+    
+    // Auto-lowercase email to prevent Laravel validation error
+    if (name === "email") value = value.toLowerCase();
+
     setFormData((prev) => ({ ...prev, [name]: value }));
 
     if (name === "password") {
@@ -98,7 +105,11 @@ const SignUp = () => {
 
     if (!formData.businessName.trim()) newErrors.businessName = "Business name is required";
     if (!formData.businessType) newErrors.businessType = "Please select your business type";
-    if (!formData.address.trim()) newErrors.address = "Address is required";
+    if (!formData.address.trim()) newErrors.address = "Business description/address is required";
+    if (!formData.city.trim()) newErrors.city = "City is required";
+    if (!formData.state.trim()) newErrors.state = "State is required";
+    if (!formData.pincode.trim()) newErrors.pincode = "Pincode is required";
+    else if (!/^\d{6}$/.test(formData.pincode)) newErrors.pincode = "Please enter a valid 6-digit pincode";
 
     if (!formData.password) newErrors.password = "Password is required";
     else if (formData.password.length < 8) newErrors.password = "Password must be at least 8 characters";
@@ -125,16 +136,18 @@ const SignUp = () => {
     if (validateForm()) {
       const apiData = {
         name: formData.name,
-        email: formData.email,
+        email: formData.email.toLowerCase(),
         password: formData.password,
         password_confirmation: formData.confirmPassword,
         phone: formData.mobile,
         company_name: formData.businessName,
         business_type: formData.businessType,
         address: formData.address,
+        city: formData.city,
+        state: formData.state,
+        pincode: formData.pincode,
       };
       
-      // Based on your usePost hook, this returns { success: boolean, data, error }
       const response = await registerUser(apiData);
       
       if (response.success) {
@@ -147,7 +160,6 @@ const SignUp = () => {
         }
         navigate("/integration");
       } else {
-        // Handle API Error explicitly
         toast.error(response.error?.message || "Registration failed. Please check the form.");
       }
     } else {
@@ -155,7 +167,6 @@ const SignUp = () => {
     }
   };
 
-  // Helper to get API errors safely based on your custom usePost hook structure
   const getFieldError = (field) => {
     if (apiError && apiError.type === 'validation' && apiError.errors) {
       return apiError.errors[field]?.[0];
@@ -202,24 +213,22 @@ const SignUp = () => {
               <label className="block text-sm font-medium text-gray-700 mb-1.5">
                 Full Name <span className="text-blue-500">*</span>
               </label>
-              <div className="relative">
-                <input
-                  type="text"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleChange}
-                  onFocus={() => setFocusedField('name')}
-                  onBlur={() => handleBlur('name')}
-                  className={`w-full pl-4 pr-4 py-3 rounded-lg border transition-all duration-200 ${
-                    (touched.name && errors.name) || getFieldError('name')
-                      ? "border-red-300 bg-red-50 focus:border-red-400"
-                      : focusedField === 'name'
-                      ? "border-blue-400 shadow-sm"
-                      : "border-gray-200 hover:border-gray-300"
-                  } focus:outline-none focus:ring-2 focus:ring-blue-100`}
-                  placeholder="John Doe"
-                />
-              </div>
+              <input
+                type="text"
+                name="name"
+                value={formData.name}
+                onChange={handleChange}
+                onFocus={() => setFocusedField('name')}
+                onBlur={() => handleBlur('name')}
+                className={`w-full px-4 py-3 rounded-lg border transition-all duration-200 ${
+                  (touched.name && errors.name) || getFieldError('name')
+                    ? "border-red-300 bg-red-50 focus:border-red-400"
+                    : focusedField === 'name'
+                    ? "border-blue-400 shadow-sm"
+                    : "border-gray-200 hover:border-gray-300"
+                } focus:outline-none focus:ring-2 focus:ring-blue-100`}
+                placeholder="John Doe"
+              />
               {(touched.name && errors.name) && <p className="mt-1.5 text-sm text-red-500">{errors.name}</p>}
               {getFieldError('name') && <p className="mt-1.5 text-sm text-red-500">{getFieldError('name')}</p>}
             </div>
@@ -229,24 +238,22 @@ const SignUp = () => {
               <label className="block text-sm font-medium text-gray-700 mb-1.5">
                 Email Address <span className="text-blue-500">*</span>
               </label>
-              <div className="relative">
-                <input
-                  type="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  onFocus={() => setFocusedField('email')}
-                  onBlur={() => handleBlur('email')}
-                  className={`w-full pl-4 pr-4 py-3 rounded-lg border transition-all duration-200 ${
-                    (touched.email && errors.email) || getFieldError('email')
-                      ? "border-red-300 bg-red-50 focus:border-red-400"
-                      : focusedField === 'email'
-                      ? "border-blue-400 shadow-sm"
-                      : "border-gray-200 hover:border-gray-300"
-                  } focus:outline-none focus:ring-2 focus:ring-blue-100`}
-                  placeholder="john@company.com"
-                />
-              </div>
+              <input
+                type="email"
+                name="email"
+                value={formData.email}
+                onChange={handleChange}
+                onFocus={() => setFocusedField('email')}
+                onBlur={() => handleBlur('email')}
+                className={`w-full px-4 py-3 rounded-lg border transition-all duration-200 ${
+                  (touched.email && errors.email) || getFieldError('email')
+                    ? "border-red-300 bg-red-50 focus:border-red-400"
+                    : focusedField === 'email'
+                    ? "border-blue-400 shadow-sm"
+                    : "border-gray-200 hover:border-gray-300"
+                } focus:outline-none focus:ring-2 focus:ring-blue-100`}
+                placeholder="john@company.com"
+              />
               {(touched.email && errors.email) && <p className="mt-1.5 text-sm text-red-500">{errors.email}</p>}
               {getFieldError('email') && <p className="mt-1.5 text-sm text-red-500">{getFieldError('email')}</p>}
             </div>
@@ -287,24 +294,22 @@ const SignUp = () => {
               <label className="block text-sm font-medium text-gray-700 mb-1.5">
                 Business Name <span className="text-blue-500">*</span>
               </label>
-              <div className="relative">
-                <input
-                  type="text"
-                  name="businessName"
-                  value={formData.businessName}
-                  onChange={handleChange}
-                  onFocus={() => setFocusedField('businessName')}
-                  onBlur={() => handleBlur('businessName')}
-                  className={`w-full pl-4 pr-4 py-3 rounded-lg border transition-all duration-200 ${
-                    (touched.businessName && errors.businessName) || getFieldError('company_name')
-                      ? "border-red-300 bg-red-50 focus:border-red-400"
-                      : focusedField === 'businessName'
-                      ? "border-blue-400 shadow-sm"
-                      : "border-gray-200 hover:border-gray-300"
-                  } focus:outline-none focus:ring-2 focus:ring-blue-100`}
-                  placeholder="Your Business Name"
-                />
-              </div>
+              <input
+                type="text"
+                name="businessName"
+                value={formData.businessName}
+                onChange={handleChange}
+                onFocus={() => setFocusedField('businessName')}
+                onBlur={() => handleBlur('businessName')}
+                className={`w-full px-4 py-3 rounded-lg border transition-all duration-200 ${
+                  (touched.businessName && errors.businessName) || getFieldError('company_name')
+                    ? "border-red-300 bg-red-50 focus:border-red-400"
+                    : focusedField === 'businessName'
+                    ? "border-blue-400 shadow-sm"
+                    : "border-gray-200 hover:border-gray-300"
+                } focus:outline-none focus:ring-2 focus:ring-blue-100`}
+                placeholder="Your Business Name"
+              />
               {(touched.businessName && errors.businessName) && <p className="mt-1.5 text-sm text-red-500">{errors.businessName}</p>}
               {getFieldError('company_name') && <p className="mt-1.5 text-sm text-red-500">{getFieldError('company_name')}</p>}
             </div>
@@ -348,7 +353,7 @@ const SignUp = () => {
                 onChange={handleChange}
                 onFocus={() => setFocusedField('address')}
                 onBlur={() => handleBlur('address')}
-                rows="3"
+                rows="2"
                 className={`w-full px-4 py-3 rounded-lg border transition-all duration-200 ${
                   (touched.address && errors.address) || getFieldError('address')
                     ? "border-red-300 bg-red-50 focus:border-red-400"
@@ -360,6 +365,85 @@ const SignUp = () => {
               />
               {(touched.address && errors.address) && <p className="mt-1.5 text-sm text-red-500">{errors.address}</p>}
               {getFieldError('address') && <p className="mt-1.5 text-sm text-red-500">{getFieldError('address')}</p>}
+            </div>
+
+            {/* City, State, Pincode Row */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* City */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                  City <span className="text-blue-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  name="city"
+                  value={formData.city}
+                  onChange={handleChange}
+                  onFocus={() => setFocusedField('city')}
+                  onBlur={() => handleBlur('city')}
+                  className={`w-full px-4 py-3 rounded-lg border transition-all duration-200 ${
+                    (touched.city && errors.city) || getFieldError('city')
+                      ? "border-red-300 bg-red-50 focus:border-red-400"
+                      : focusedField === 'city'
+                      ? "border-blue-400 shadow-sm"
+                      : "border-gray-200 hover:border-gray-300"
+                  } focus:outline-none focus:ring-2 focus:ring-blue-100`}
+                  placeholder="City"
+                />
+                {(touched.city && errors.city) && <p className="mt-1.5 text-sm text-red-500">{errors.city}</p>}
+                {getFieldError('city') && <p className="mt-1.5 text-sm text-red-500">{getFieldError('city')}</p>}
+              </div>
+
+              {/* State */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                  State <span className="text-blue-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  name="state"
+                  value={formData.state}
+                  onChange={handleChange}
+                  onFocus={() => setFocusedField('state')}
+                  onBlur={() => handleBlur('state')}
+                  className={`w-full px-4 py-3 rounded-lg border transition-all duration-200 ${
+                    (touched.state && errors.state) || getFieldError('state')
+                      ? "border-red-300 bg-red-50 focus:border-red-400"
+                      : focusedField === 'state'
+                      ? "border-blue-400 shadow-sm"
+                      : "border-gray-200 hover:border-gray-300"
+                  } focus:outline-none focus:ring-2 focus:ring-blue-100`}
+                  placeholder="State"
+                />
+                {(touched.state && errors.state) && <p className="mt-1.5 text-sm text-red-500">{errors.state}</p>}
+                {getFieldError('state') && <p className="mt-1.5 text-sm text-red-500">{getFieldError('state')}</p>}
+              </div>
+
+              {/* Pincode */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                  Pincode <span className="text-blue-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  name="pincode"
+                  value={formData.pincode}
+                  onChange={handleChange}
+                  onFocus={() => setFocusedField('pincode')}
+                  onBlur={() => handleBlur('pincode')}
+                  maxLength="6"
+                  className={`w-full px-4 py-3 rounded-lg border transition-all duration-200 ${
+                    (touched.pincode && errors.pincode) || getFieldError('pincode')
+                      ? "border-red-300 bg-red-50 focus:border-red-400"
+                      : focusedField === 'pincode'
+                      ? "border-blue-400 shadow-sm"
+                      : "border-gray-200 hover:border-gray-300"
+                  } focus:outline-none focus:ring-2 focus:ring-blue-100`}
+                  placeholder="6-digit pincode"
+                />
+                {(touched.pincode && errors.pincode) && <p className="mt-1.5 text-sm text-red-500">{errors.pincode}</p>}
+                {getFieldError('pincode') && <p className="mt-1.5 text-sm text-red-500">{getFieldError('pincode')}</p>}
+              </div>
             </div>
 
             {/* Password Field */}
@@ -387,7 +471,7 @@ const SignUp = () => {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 text-sm font-medium"
                 >
                   {showPassword ? "Hide" : "Show"}
                 </button>
@@ -434,7 +518,7 @@ const SignUp = () => {
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 text-sm font-medium"
                 >
                   {showConfirmPassword ? "Hide" : "Show"}
                 </button>

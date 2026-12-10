@@ -40,9 +40,21 @@ import BehaviourTracker from "./components/BehaviourTracker";
 import ReplayRecorder from "./components/ReplayRecorder";
 import Visitors from "./admin/pages/Visitors"; // 👈 Import karein
 import VitalsTracker from "./components/VitalsTracker";
+import EmployeeProfile from "./admin/pages/users/EmployeeProfile";
 
 import PhonePeCheckout from "./Pages/PhonePeCheckout";
 import PhonePeCallback from "./Pages/PhonePeCallback";
+
+// --- NEW PROJECT MODULE IMPORTS ---
+import ProjectsList from "./admin/pages/projects/ProjectsList";
+import CreateProject from "./admin/pages/projects/CreateProject";
+import ProjectDetail from "./admin/pages/projects/ProjectDetail";
+import MyTasks from "./admin/pages/tasks/MyTasks";
+import SubmitDailyReport from "./admin/pages/reports/SubmitDailyReport";
+import ReportRecipients from "./admin/pages/reports/ReportRecipients";
+import AllDailyReports from "./admin/pages/reports/AllDailyReports";
+
+
 
 /* ---------- ROUTE PROTECTION ---------- */
 import AdminRoute from "./routes/AdminRoute";
@@ -79,22 +91,17 @@ function App() {
           <Route path="/blogs/:slug" element={<BlogDetails />} />
           <Route path="integration" element={<Integration />} />
           <Route path="sign-up" element={<SignUp />} />
-          <Route path="login" element={<Login />} />
           <Route path="abc" element={<Login />} />
           <Route path="privacy-policy" element={<PrivacyPolicy />} />
           <Route path="terms-conditions" element={<TermsAndConditions />} />
           <Route path="careers" element={<Career />} />
           <Route path="careers/apply/:id" element={<ApplyJob />} />
         </Route>
-        {/* ================= ADMIN PANEL (PROTECTED) ================= */}
-        <Route
-          path="/admin/*"
-          element={
-            <AdminRoute>
-              <AdminLayout />
-            </AdminRoute>
-          }
-        >
+
+
+
+     {/* ================= ADMIN PANEL (PROTECTED) ================= */}
+        <Route path="/admin/*" element={<AdminRoute><AdminLayout /></AdminRoute>}>
           <Route index element={<Dashboard />} />
           <Route path="users" element={<Users />} />
           <Route path="positions" element={<Positions />} />
@@ -102,7 +109,19 @@ function App() {
           <Route path="blogs" element={<Blogs />} />
           <Route path="analytics" element={<Analytics />} />
           <Route path="visitors" element={<Visitors />} />
-          <Route path="api-reference" element={<ApiReference />} />
+          
+          {/* --- NEW MODULE ROUTES --- */}
+          <Route path="projects" element={<ProjectsList />} />
+          <Route path="projects/create" element={<CreateProject />} />
+          <Route path="projects/:id" element={<ProjectDetail />} />
+          <Route path="my-tasks" element={<MyTasks />} />
+          <Route path="daily-report" element={<SubmitDailyReport />} />
+          <Route path="report-recipients" element={<ReportRecipients />} />
+          <Route path="employee-profile/:id" element={<EmployeeProfile />} />
+          <Route path="all-reports" element={<AllDailyReports />} />
+<Route path="daily-report" element={<SubmitDailyReport />} />
+
+
         </Route>
       </Routes>
     </>

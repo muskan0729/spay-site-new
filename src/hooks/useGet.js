@@ -7,8 +7,14 @@ export const useGet = (url, options = {}) => {
   const [error, setError] = useState(null);
 
   const { lazy = false, params = {}, headers = {} } = options;
+  
+  // Stringify dependencies to prevent infinite re-renders
+  const stringifiedParams = JSON.stringify(params);
+  const stringifiedHeaders = JSON.stringify(headers);
 
   const fetchData = useCallback(async (queryParams = {}) => {
+    if (!url) return { success: false, error: 'No URL provided' };
+    
     setLoading(true);
     setError(null);
     try {
@@ -19,19 +25,26 @@ export const useGet = (url, options = {}) => {
       setData(response.data);
       return { success: true, data: response.data };
     } catch (err) {
-      const errorMessage = err.response?.data?.message || err.message || 'Failed to fetch data';
+      const errorMessage = 
+        err.response?.data?.message || 
+        err.response?.data?.error || 
+        err.message || 
+        'Failed to fetch data';
+        
+      console.error(`API GET Error [${url}]:`, err.response?.data || err.message);
       setError(errorMessage);
       return { success: false, error: errorMessage };
     } finally {
       setLoading(false);
     }
-  }, [url, JSON.stringify(params), JSON.stringify(headers)]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [url, stringifiedParams, stringifiedHeaders]);
 
   useEffect(() => {
-    if (!lazy) {
+    if (!lazy && url) {
       fetchData();
     }
-  }, [fetchData, lazy]);
+  }, [fetchData, lazy, url]);
 
   const refetch = useCallback((newParams = {}) => {
     return fetchData(newParams);
@@ -40,48 +53,48 @@ export const useGet = (url, options = {}) => {
   return { data, loading, error, refetch };
 };
 
-// Specialized hooks
 export const useGetById = (url, id, options = {}) => {
   return useGet(id ? `${url}/${id}` : null, { lazy: !id, ...options });
 };
 
+// FIXED: Removed the infinite setState useEffect loop
 export const useGetPaginated = (url, options = {}) => {
-  const [pagination, setPagination] = useState({
-    page: 1,
-    limit: 10,
-    total: 0,
-    hasMore: false,
-  });
+  const [page, setPage] = useState(1);
+  const [limit] = useState(options.limit || 10);
 
   const { data, loading, error, refetch } = useGet(url, {
     ...options,
-    params: { page: pagination.page, limit: pagination.limit, ...options.params },
+    params: { page, limit, ...options.params },
   });
 
-  useEffect(() => {
-    if (data?.pagination) {
-      setPagination(data.pagination);
-    }
-  }, [data]);
+  // Calculate pagination directly instead of using useEffect
+  const pagination = {
+    page,
+    limit,
+    total: data?.total || 0,
+    hasMore: data?.next_page_url !== null && data?.next_page_url !== undefined,
+  };
 
   const nextPage = useCallback(() => {
     if (pagination.hasMore) {
-      setPagination(prev => ({ ...prev, page: prev.page + 1 }));
-      refetch({ page: pagination.page + 1, limit: pagination.limit });
+      const next = page + 1;
+      setPage(next);
+      refetch({ page: next, limit });
     }
-  }, [pagination, refetch]);
+  }, [page, limit, pagination.hasMore, refetch]);
 
   const prevPage = useCallback(() => {
-    if (pagination.page > 1) {
-      setPagination(prev => ({ ...prev, page: prev.page - 1 }));
-      refetch({ page: pagination.page - 1, limit: pagination.limit });
+    if (page > 1) {
+      const prev = page - 1;
+      setPage(prev);
+      refetch({ page: prev, limit });
     }
-  }, [pagination, refetch]);
+  }, [page, limit, refetch]);
 
-  const goToPage = useCallback((page) => {
-    setPagination(prev => ({ ...prev, page }));
-    refetch({ page, limit: pagination.limit });
-  }, [pagination.limit, refetch]);
+  const goToPage = useCallback((newPage) => {
+    setPage(newPage);
+    refetch({ page: newPage, limit });
+  }, [limit, refetch]);
 
   return {
     data,

@@ -1337,6 +1337,9 @@
   .api-docs-search-dialog {
     max-height: calc(100vh - 24px);
   }
+  .test-api{
+    font-size: 12px;
+  }
 
   .api-docs-search-footer {
     gap: 8px;

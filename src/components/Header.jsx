@@ -171,24 +171,6 @@ const Header = () => {
                 </button>
                 {productsOpen && (
                   <Dropdown>
-                    <DropItem
-                      to="https://services.spay.live/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={closeAllMenus}
-                    >
-                      Sign In
-                    </DropItem>
-
-                    <DropItem
-                      to="https://services.spay.live/register"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={closeAllMenus}
-                    >
-                      Sign Up
-                    </DropItem>
-
                     <DropItem to="/upi-autopay" onClick={closeAllMenus}>
                       UPI
                     </DropItem>
@@ -222,8 +204,8 @@ const Header = () => {
           {/* Right - Auth Button (fixed right, no margins) */}
           <div className="auth-section desktop-only">
             {!user ? (
-              <Link to="https://dashboard.spay.live/register" className="auth-btn" onClick={closeAllMenus}>
-                Sign up
+              <Link to="merchants" className="auth-btn" onClick={closeAllMenus}>
+               Explore
               </Link>
             ) : (
               <button onClick={handleLogout} className="auth-btn">

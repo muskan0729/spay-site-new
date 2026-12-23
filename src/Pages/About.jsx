@@ -19,7 +19,6 @@ const About = () => {
       <AboutSection1 />
       <AboutSection2 />
       <AboutSection3 />
-      
     </div>
   )
 }

@@ -1,6 +1,5 @@
 import { Route, Routes } from "react-router-dom";
 import "./App.css";
-
 import Home from "./Pages/Home";
 import Layout from "./components/Layout";
 import PaymentGateway from "./Pages/PaymentGateway";
@@ -16,6 +15,7 @@ import RefundandCancellation from "./Pages/RefundandCancellation";
 import TermsAndConditions from "./Pages/TermsAndConditions";
 import Integration from "./Pages/Integration";
 import ApiReference from "./Pages/ApiReference";
+import BulkPayoutPage from "./Pages/BulkPayout";
 import ContactUs from "./Pages/ContactUs";
 import AllBlogs from "./Pages/AllBlogs";
 import BlogDetails from "./Pages/BlogDetails";
@@ -53,8 +53,10 @@ import MyTasks from "./admin/pages/tasks/MyTasks";
 import SubmitDailyReport from "./admin/pages/reports/SubmitDailyReport";
 import ReportRecipients from "./admin/pages/reports/ReportRecipients";
 import AllDailyReports from "./admin/pages/reports/AllDailyReports";
-
-
+import DashboardLink from "./Pages/DashboardLink";
+import PayoutDoc from "./Pages/PayoutDoc";
+import PayinDoc from "./Pages/PayinDoc";
+import GatewayDoc from "./Pages/GatewayDoc";
 
 /* ---------- ROUTE PROTECTION ---------- */
 import AdminRoute from "./routes/AdminRoute";
@@ -72,12 +74,19 @@ function App() {
         <Route path="/phonepe/checkout" element={<PhonePeCheckout />} />
         <Route path="/phonepe/callback" element={<PhonePeCallback />} />
         <Route path="/api-reference" element={<ApiReference />} />
+        <Route path="/merchants" element={<DashboardLink />} />
+        <Route path="/api/bulk-payout-doc" element={<BulkPayoutPage />} />
+        <Route path="/api/payout-doc" element={<PayoutDoc />} />
+        <Route path="/api/payin-doc" element={<PayinDoc />} />
+        <Route path="/api/gateway-doc" element={<GatewayDoc />} />
+       
         {/* ================= MAIN WEBSITE ================= */}
         <Route path="/" element={<Layout />}>
           <Route index element={<Home />} />
           <Route path="payment-gateway" element={<PaymentGateway />} />
           <Route path="one-click-checkout" element={<OneClick />} />
           <Route path="about-us" element={<About />} />
+         
           <Route
             path="Refund&Cancellation"
             element={<RefundandCancellation />}
@@ -97,10 +106,7 @@ function App() {
           <Route path="careers" element={<Career />} />
           <Route path="careers/apply/:id" element={<ApplyJob />} />
         </Route>
-
-
-
-     {/* ================= ADMIN PANEL (PROTECTED) ================= */}
+    {/* ================= ADMIN PANEL (PROTECTED) ================= */}
         <Route path="/admin/*" element={<AdminRoute><AdminLayout /></AdminRoute>}>
           <Route index element={<Dashboard />} />
           <Route path="users" element={<Users />} />

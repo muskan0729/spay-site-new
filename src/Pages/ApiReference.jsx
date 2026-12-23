@@ -7,6 +7,7 @@ import "./ApiReference.css";
 const baseUrl = "https://uatfintech.spay.live/api";
 
 const apiDocs = {
+  
   bulk: {
     label: "Bulk Payout",
     title: "Bulk Payout API",
@@ -101,7 +102,7 @@ const apiDocs = {
       ["404", "Pending payout not found", "The record belongs to another merchant, is not pending, or already has a reference_id.", "Delete beneficiary"],
     ],
     endpoints: [
-      {
+    {
         id: "bulk-list",
         method: "GET",
         path: "/payoutnew",
@@ -113,12 +114,12 @@ const apiDocs = {
         request:
           "curl --location \\\n  'https://uatfintech.spay.live/api/payoutnew?token=YOUR_SPAY_MERCHANT_TOKEN' \\\n  --header 'Authorization: <YOUR_GIVEN_TOKEN>'",
         response: `{
-  "status": true,
-  "message": "Bulk payout list fetched successfully",
-  "data": [
-    { "id": 101, "user_id": 25, "status": "pending", "reference_id": null }
-  ]
-}`,
+          "status": true,
+          "message": "Bulk payout list fetched successfully",
+          "data": [
+            { "id": 101, "user_id": 25, "status": "pending", "reference_id": null }
+          ]
+        }`,
       },
       {
         id: "bulk-upload",
@@ -138,15 +139,15 @@ const apiDocs = {
         request:
           "curl --location \\\n  'https://uatfintech.spay.live/api/payoutnew/upload' \\\n  --header 'Authorization: <YOUR_GIVEN_TOKEN>' \\\n  --form 'token=\"YOUR_SPAY_MERCHANT_TOKEN\"' \\\n  --form 'file=@\"/path/to/bulk_payout_template.xlsx\"'",
         response: `{
-  "message": "All payouts uploaded successfully.",
-  "total_rows": 100,
-  "inserted_rows": 100,
-  "rejected_rows": 0,
-  "rejected": [],
-  "data": [
-    { "id": 101, "status": "pending", "reference_id": null }
-  ]
-}`,
+        "message": "All payouts uploaded successfully.",
+        "total_rows": 100,
+        "inserted_rows": 100,
+        "rejected_rows": 0,
+        "rejected": [],
+        "data": [
+          { "id": 101, "status": "pending", "reference_id": null }
+        ]
+      }`,
         note: "Partial imports return \"Import completed with some rejected rows.\" with the rejected rows listed. Other responses: 422 File validation failed, 401 Unauthenticated, 500 Error processing file.",
       },
       {
@@ -170,27 +171,27 @@ const apiDocs = {
         request:
           "curl --location \\\n  'https://uatfintech.spay.live/api/payoutnew/process' \\\n  --header 'Authorization: <YOUR_GIVEN_TOKEN>' \\\n  --header 'Content-Type: application/json' \\\n  --data '{\n    \"token\": \"YOUR_SPAY_MERCHANT_TOKEN\",\n    \"mode\": \"IMPS\",\n    \"payout_ids\": [101, 102, 103],\n    \"latitude\": \"19.0760\",\n    \"longitude\": \"72.8777\"\n  }'",
         response: `{
-  "message": "Bulk payout submission completed",
-  "results": [
-    {
-      "payout_id": 101,
-      "transaction_id": "BULKXXXXXXXXXXXXXX",
-      "provider_reference_id": "123456789012",
-      "status": "processed",
-      "message": "Transfer Successful"
-    },
-    {
-      "payout_id": 102,
-      "transaction_id": "BULKYYYYYYYYYYYYYY",
-      "provider_reference_id": null,
-      "status": "pending",
-      "message": "Transfer Initiated"
-    }
-  ],
-  "data": [
-    { "id": 101, "status": "processed", "reference_id": "BULKXXXXXXXXXXXXXX" }
-  ]
-}`,
+        "message": "Bulk payout submission completed",
+        "results": [
+          {
+            "payout_id": 101,
+            "transaction_id": "BULKXXXXXXXXXXXXXX",
+            "provider_reference_id": "123456789012",
+            "status": "processed",
+            "message": "Transfer Successful"
+          },
+          {
+            "payout_id": 102,
+            "transaction_id": "BULKYYYYYYYYYYYYYY",
+            "provider_reference_id": null,
+            "status": "pending",
+            "message": "Transfer Initiated"
+          }
+        ],
+        "data": [
+          { "id": 101, "status": "processed", "reference_id": "BULKXXXXXXXXXXXXXX" }
+        ]
+      }`,
         note: "Illustrative values. The data array contains the merchant's latest beneficiary records.",
       },
       {
@@ -313,20 +314,20 @@ const apiDocs = {
         ],
         request:
           "curl --location \\\n  'https://uatfintech.spay.live/api/payout/request' \\\n  --header 'Content-Type: application/json' \\\n  --data '{\n    \"token\": \"YOUR_SPAY_MERCHANT_TOKEN\",\n    \"orderid\": \"AKXXXXX\",\n    \"beneficiary_name\": \"BENEFICIARY NAME\",\n    \"beneficiary_email\": \"beneficiary@example.com\",\n    \"beneficiary_phone\": \"98XXXXXXXX\",\n    \"amount\": \"10XX.00\",\n    \"beneficiary_account_number\": \"17459XXXXX\",\n    \"beneficiary_ifsc\": \"KKBK00XXXXX\",\n    \"bankName\": \"BANK NAME\"\n  }'",
-        response: `{
-  "status": "pending",
-  "statuscode": 200,
-  "message": "\\u2705 Payout status: Pending",
-  "data": {
-    "message": "Transfer Initiated",
-    "bene_name": "name",
-    "customer_account": "xxxxxxx7325",
-    "amount": "1.00",
-    "client_ref_no": "AK00XXXXX1",
-    "txn_date": "2025-XX-1X 16:XX:49",
-    "rrn": "null"
-  }
-}`,
+              response: `{
+        "status": "pending",
+        "statuscode": 200,
+        "message": "\\u2705 Payout status: Pending",
+        "data": {
+          "message": "Transfer Initiated",
+          "bene_name": "name",
+          "customer_account": "xxxxxxx7325",
+          "amount": "1.00",
+          "client_ref_no": "AK00XXXXX1",
+          "txn_date": "2025-XX-1X 16:XX:49",
+          "rrn": "null"
+        }
+      }`,
         note: "Illustrative values. \\u2705 is the JSON escape for a check-mark emoji.",
       },
       {
@@ -342,28 +343,28 @@ const apiDocs = {
         request:
           "curl --location --request GET \\\n  'https://uatfintech.spay.live/api/payout/status?token=YOUR_TOKEN&orderid=AKXXXXX'",
         response: `{
-  "status": "success",
-  "statuscode": 200,
-  "data": {
-    "status": "SUCCESS",
-    "message": "Transaction Status Fetched",
-    "amount": "1XX.00",
-    "rrn": "522XXXX286",
-    "account_number": "xxxxxxx7325",
-    "ifsc_code": "KKBK0XXXX"
-  }
-}`,
+          "status": "success",
+          "statuscode": 200,
+          "data": {
+            "status": "SUCCESS",
+            "message": "Transaction Status Fetched",
+            "amount": "1XX.00",
+            "rrn": "522XXXX286",
+            "account_number": "xxxxxxx7325",
+            "ifsc_code": "KKBK0XXXX"
+          }
+        }`,
         failureResponse: `{
-  "statuscode": 400,
-  "data": {
-    "status": "FAILED",
-    "message": "Transaction Status failed",
-    "amount": "null",
-    "rrn": "null",
-    "account_number": "null",
-    "ifsc_code": "null"
-  }
-}`,
+          "statuscode": 400,
+          "data": {
+            "status": "FAILED",
+            "message": "Transaction Status failed",
+            "amount": "null",
+            "rrn": "null",
+            "account_number": "null",
+            "ifsc_code": "null"
+          }
+        }`,
       },
       {
         id: "payout-balance",
@@ -376,16 +377,16 @@ const apiDocs = {
         ],
         request:
           "curl --location \\\n  'https://uatfintech.spay.live/api/payout/balance' \\\n  --header 'Content-Type: application/json' \\\n  --data '{\n    \"token\": \"YOUR_MERCHANT_TOKEN\"\n  }'",
-        response: `{
-  "status": "success",
-  "statuscode": 200,
-  "message": "Payout balance fetched",
-  "data": {
-    "payout_balance": "12500.50",
-    "currency": "INR",
-    "as_on": "2026-11-27 14:30:00"
-  }
-}`,
+                response: `{
+          "status": "success",
+          "statuscode": 200,
+          "message": "Payout balance fetched",
+          "data": {
+            "payout_balance": "12500.50",
+            "currency": "INR",
+            "as_on": "2026-11-27 14:30:00"
+          }
+        }`,
       },
     ],
     callback: {
@@ -395,21 +396,21 @@ const apiDocs = {
         "Spay sends the payout result, success or failure, to your webhook / callback endpoint.",
       url: "https://your-domain.com/payout/callback",
       response: `{
-  "status": "success",
-  "txnid": "SPAYXXX0004",
-  "clienttxnid": "AKXXXXX",
-  "amount": "1.00",
-  "UTR": "6408204XXX",
-  "timestamp": "2025-XX-XX 15:27:47"
-}`,
-      failureResponse: `{
-  "status": "failed",
-  "txnid": "SPAY2025XXXX",
-  "clienttxnid": "TXN0XXX59",
-  "amount": 1.00,
-  "UTR": "null",
-  "timestamp": "2025-XX-XX 15:27:47"
-}`,
+        "status": "success",
+        "txnid": "SPAYXXX0004",
+        "clienttxnid": "AKXXXXX",
+        "amount": "1.00",
+        "UTR": "6408204XXX",
+        "timestamp": "2025-XX-XX 15:27:47"
+      }`,
+            failureResponse: `{
+        "status": "failed",
+        "txnid": "SPAY2025XXXX",
+        "clienttxnid": "TXN0XXX59",
+        "amount": 1.00,
+        "UTR": "null",
+        "timestamp": "2025-XX-XX 15:27:47"
+      }`,
       fields: [
         ["status", "Payout result: success or failed."],
         ["txnid", "Spay transaction ID."],
@@ -1460,7 +1461,6 @@ function PayoutSections({ doc }) {
 
 function PayinErrorTable({ title, errors }) {
   if (!errors.length) return null;
-
   return (
     <div className="api-docs-bulk-errors">
       <h3>{title}</h3>
@@ -1489,6 +1489,7 @@ function PayinErrorTable({ title, errors }) {
 }
 
 function PayinSections({ doc }) {
+
   const endpointById = Object.fromEntries(doc.endpoints.map((endpoint) => [endpoint.id, endpoint]));
   const createErrors = doc.errors
     .filter(([, , , endpoint]) => endpoint === "Create payment request")
@@ -1528,6 +1529,7 @@ function PayinSections({ doc }) {
             </div>
           ))}
         </div>
+
         <div className="api-docs-base-url">
           <div>
             <span>BASE URL</span>
@@ -1632,7 +1634,6 @@ function PayinSections({ doc }) {
         <EndpointCard endpoint={endpointById["payin-status"]} />
         <PayinErrorTable title="Payment status errors" errors={statusErrors} />
       </section>
-
       <section className="api-docs-bulk-section" id="payin-callback-section">
         <NumberedSectionHeading
           number="07"
@@ -1758,17 +1759,17 @@ function getApiSearchResults(query) {
     }
 
     if (id === "bulk") {
+
       bulkSections.forEach(([targetId, title], index) => {
         if (!title.toLowerCase().includes(normalizedQuery)) return;
-
-        results.push({
-          key: `section-${targetId}`,
-          category: "BULK PAYOUT SECTIONS",
-          title,
-          description: `Jump to section ${index + 1} of the Bulk Payout API.`,
-          docId: id,
-          targetId,
-        });
+          results.push({
+            key: `section-${targetId}`,
+            category: "BULK PAYOUT SECTIONS",
+            title,
+            description: `Jump to section ${index + 1} of the Bulk Payout API.`,
+            docId: id,
+            targetId,
+          });
       });
     }
 
@@ -1802,7 +1803,7 @@ function getApiSearchResults(query) {
 }
 
 function ApiReference() {
-  const [selectedDoc, setSelectedDoc] = useState("introduction");
+  const [selectedDoc, setSelectedDoc] = useState("bulk");
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [activeSearchResultIndex, setActiveSearchResultIndex] = useState(0);

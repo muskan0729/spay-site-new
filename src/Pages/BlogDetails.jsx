@@ -1,16 +1,12 @@
 import React, { useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, CalendarDays } from "lucide-react";
-
 import { useGet } from "../hooks/useGet";
-
 import logo from "../assets/images/logo.webp";
 
 const BlogDetails = () => {
   const { slug } = useParams();
-
   const navigate = useNavigate();
-
   const {
     data: blogData,
     loading,
@@ -18,18 +14,14 @@ const BlogDetails = () => {
   } = useGet(`/blogviewsingle/${slug}`, {
     lazy: false,
   });
-
   const { data: allBlogsData } = useGet("/blogview", {
     lazy: false,
   });
-
   const blog = blogData?.data;
-
   const relatedBlogs =
     allBlogsData?.data
       ?.filter((item) => item.slug !== blog?.slug)
       ?.slice(0, 3) || [];
-
   useEffect(() => {
     const headings = document.querySelectorAll(
       ".blog-content h1, .blog-content h2, .blog-content h3",

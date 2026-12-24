@@ -30,20 +30,20 @@ const sections = [
       "X-Spay-Timestamp": "UNIX_TIMESTAMP",
       "X-Spay-Signature": "HMAC_SIGNATURE"
     }
-
-    Request Body:
-  {
-    "merchant_order_id": "ORD10001",
-    "amount": 499.00,
-    "mode": "hosted",
-    "return_url": "https://shop.example.com/payment/return",
-    "customer": {
-        "name": "Ravi Kumar",
-        "email": "ravi@example.com",
-        "phone": "9876543210"
-    },
-    "notes": {
-        "cart": "C-77"
+      Request Body:
+    {
+      "merchant_order_id": "ORD10001",
+      "amount": 499.00,
+      "mode": "hosted",
+      "return_url": "https://shop.example.com/payment/return",
+      "customer": {
+          "name": "Ravi Kumar",
+          "email": "ravi@example.com",
+          "phone": "9876543210"
+      },
+      "notes": {
+          "cart": "C-77"
+      }
     }
     
     `,
@@ -68,13 +68,13 @@ const sections = [
     path: "/v2/orders/{id}",
     title: "Returns an order's current status.",
     description: "Returns an order's current status. The ID can be spay_order_id or merchant_order_id. Requests are signed with an empty body.",
-    request: `
-      {
-        "Accept": "application/json",
-        "X-Spay-Key-Id": "spay_test_YOUR_KEY_ID",
-        "X-Spay-Timestamp": "UNIX_TIMESTAMP",
-        "X-Spay-Signature": "HMAC_SIGNATURE"
-      }`,
+    request: `   {
+      "Accept": "application/json",
+      "X-Spay-Key-Id": "spay_test_YOUR_KEY_ID",
+      "X-Spay-Timestamp": "UNIX_TIMESTAMP",
+      "X-Spay-Signature": "HMAC_SIGNATURE"
+    }
+    `,
         response: `    {
       "success": true,
       "data": {
@@ -98,31 +98,31 @@ const sections = [
     path: "/v2/orders/{spay_order_id}/pay",
     title: "Available payout balance",
     description: "Starts a Direct Pay S2S transaction. Use only when SPAY has enabled the S2S product and the order reports flow: s2s.",
-    request: `      POST /v2/orders/{spay_order_id}/pay
-          Headers:
-        {
-        "Content-Type": "application/json",
-        "X-Spay-Key-Id": "spay_test_YOUR_KEY_ID",
-        "X-Spay-Timestamp": "UNIX_TIMESTAMP",
-        "X-Spay-Signature": "HMAC_SIGNATURE"
-        } json {
-            "payment_method": {
-              "upi": {
-              "channel": "qrcode"
-              }
-            }
-        }`,
-        response: `{
-        "success": true,
-        "data": {
-            "spay_order_id": "SPG261203153012A1B2C3D4E5",
-            "payment_id": "4105073870",
-            "method": "upi",
-            "action": "upi_qr",
-            "qr_image": "data:image/png;base64,...",
-            "status_api": "api/v2/orders/SPG261203153012A1B2C3D4E5"
-        }
-    }`
+    request: `POST /v2/orders/{spay_order_id}/pay 
+  Headers:
+{
+"Content-Type": "application/json",
+"X-Spay-Key-Id": "spay_test_YOUR_KEY_ID",
+"X-Spay-Timestamp": "UNIX_TIMESTAMP",
+"X-Spay-Signature": "HMAC_SIGNATURE"
+} json {
+    "payment_method": {
+      "upi": {
+      "channel": "qrcode"
+      }
+    }
+}`,
+      response: `  {
+    "success": true,
+      "data": {
+          "spay_order_id": "SPG261203153012A1B2C3D4E5",
+          "payment_id": "4105073870",
+          "method": "upi",
+          "action": "upi_qr",
+          "qr_image": "data:image/png;base64,...",
+          "status_api": "api/v2/orders/SPG261203153012A1B2C3D4E5"
+      }
+  }`
   },
   {
     method: "POST",
@@ -130,17 +130,18 @@ const sections = [
     title: "OTP for an S2S payment",
     description: "Submits or resends a native OTP for an S2S payment when the pay response returns action: otp.",
     request: `POST /v2/orders/{spay_order_id}/otp
-    HEADERS 
-    {
-  "Content-Type": "application/json",
-  "X-Spay-Key-Id": "spay_test_YOUR_KEY_ID",
-  "X-Spay-Timestamp": "UNIX_TIMESTAMP",
-  "X-Spay-Signature": "HMAC_SIGNATURE"
-} Request Body:
-  {
-  "payment_id": "4105073870",
-  "action": "submit",
-  "otp": "111000"
+HEADERS 
+{
+    "Content-Type": "application/json",
+    "X-Spay-Key-Id": "spay_test_YOUR_KEY_ID",
+    "X-Spay-Timestamp": "UNIX_TIMESTAMP",
+    "X-Spay-Signature": "HMAC_SIGNATURE"
+} 
+Request Body:
+{
+    "payment_id": "4105073870",
+    "action": "submit",
+    "otp": "111000"
 }`
     ,
         response: `{
@@ -171,7 +172,7 @@ const sections = [
   }
 }`
     ,
-        response: ` Callback | Failed
+     response: ` Callback | Failed
  {
   "event": "order.failed",
   "created_at": "2026-12-03T15:32:40+05:30",
@@ -224,7 +225,7 @@ export default function GatewayDoc({ onBack }) {
         <div className="mb-8 rounded-2xl bg-gradient-to-r from-blue-950 to-indigo-800 p-8 text-white">
           <div className="mb-4 flex items-center gap-3">
             <FileSpreadsheet size={32}/>
-            <span className="text-sm text-blue-200">API Documentation / Payin</span>
+            <span className="text-sm text-blue-200">API Documentation / Gateway API</span>
           </div>
           <h1 className="text-3xl font-bold">SPAY Gateway API</h1>
           <p className="mt-3 max-w-3xl text-sm leading-7 text-blue-100">
@@ -298,7 +299,7 @@ The Spay Payin API lets merchants create UPI payment requests and collect paymen
               <h2 className="text-xl font-bold">Authentication</h2>
               <p className="mt-3 text-sm leading-7 text-gray-600">
                 Every request must be sent from your server as JSON and signed with your API secret. Build the signature from the Unix timestamp, uppercase HTTP method, request path, and the exact raw JSON body, separated by newline characters. The signed path has no domain, query string, or leading/trailing slash; GET requests use an empty body. Timestamps must be within five minutes of server time.</p>              <div className="mt-5 rounded-xl bg-gray-950 p-5 text-sm text-green-300">
-                                <pre className="overflow-x-auto whitespace-pre-wrap">
+                <pre className="overflow-x-auto whitespace-pre-wrap">
                 Content-Type: application/json <br></br>
                 Accept: application/json <br></br>
                 X-Spay-Key-Id: spay_test_YOUR_KEY_ID<br></br>

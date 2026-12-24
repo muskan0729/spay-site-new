@@ -181,7 +181,6 @@ Content-Type: application/json`,
   }
 ];
 
-
 export default function BulkPayoutPage({ onBack }) {
   const [activeSection, setActiveSection] = useState("overview");
   const navigate = useNavigate();
@@ -213,22 +212,17 @@ export default function BulkPayoutPage({ onBack }) {
           UAT / Testing
         </span>
       </header>
-
       <div className="mx-auto max-w-[1450px] px-5 py-8">
-
         {/* TITLE */}
         <div className="mb-8 rounded-2xl bg-gradient-to-r from-blue-950 to-indigo-800 p-8 text-white">
           <div className="mb-4 flex items-center gap-3">
             <FileSpreadsheet size={32}/>
-            <span className="text-sm text-blue-200">API Documentation / Payouts</span>
+            <span className="text-sm text-blue-200">API Documentation / Bulk Payout</span>
           </div>
-
           <h1 className="text-3xl font-bold">Bulk Payout API</h1>
-
           <p className="mt-3 max-w-3xl text-sm leading-7 text-blue-100">
           Send bank payouts, track every transaction and check your balance, all from your own application.
           </p>
-
           <div className="mt-6 flex flex-wrap gap-3 text-xs">
             <span className="rounded-lg bg-white/10 px-3 py-2">Version 1.0</span>
             <span className="rounded-lg bg-white/10 px-3 py-2">UAT / Testing</span>

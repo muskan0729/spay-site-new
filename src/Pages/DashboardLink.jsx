@@ -253,19 +253,6 @@ export default function DashboardLink() {
           <button className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-white">
             Developers
           </button>
-          <button
-            onClick={() => toggleMenu("notifications")}
-           className="px-3 py-1.5 text-xs font-semibold text-white"
-            aria-label="Notifications"
-          >
-            <Bell size={21} />
-          </button>
-          <button className="px-3 py-1.5 text-xs font-semibold text-white">
-            <Headset size={21} />
-          </button>
-          <button className="px-3 py-1.5 text-xs font-semibold text-white">
-            <Settings size={21} />
-          </button>
         </div>
       </header>
       {/* POPUP PANELS */}
@@ -334,17 +321,13 @@ export default function DashboardLink() {
           Go live in less than a day with our assisted guide.
         </p>
 
-        <button className="mt-6 w-full rounded-lg bg-blue-900 px-4 py-3 text-sm font-bold text-white hover:bg-blue-800">
-          Get started now
-        </button>
-
       </aside>
     </div>
   </section>
 </main>
         {/* FOOTER */}
       <footer className="text-white border-t border-gray-200 px-5 py-5 text-center text-[11px] bg-[radial-gradient(1200px_circle_at_20%_10%,#1e3a8a_0%,transparent_45%),radial-gradient(1000px_circle_at_80%_20%,#0f172a_0%,transparent_55%),linear-gradient(to_bottom,#020617,#00040f)] text-gray-400">
-        © {new Date().getFullYear()} Cashfree Payments India Private Limited. All rights reserved.
+        © {new Date().getFullYear()} SPay Fintech Private Limited. All rights reserved.
       </footer>
         {/* ROUTER UNAVAILABLE POPUP */}
       {showRouterPopup && (

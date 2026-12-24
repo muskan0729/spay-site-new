@@ -60,9 +60,9 @@ Content-Type: application/json
     title: "Latest state of a payout",
     description: "Returns the latest state of a payout, identified by your order ID.",
     request: `GET /payout/status
-        Headers:
-        Authorization: YOUR_GIVEN_TOKEN
-        https://uatfintech.spay.live/api/payout/status?token=YOUR_TOKEN&orderid=AKXXXXX`,
+    Headers:
+    Authorization: YOUR_GIVEN_TOKEN
+    https://uatfintech.spay.live/api/payout/status?token=YOUR_TOKEN&orderid=AKXXXXX`,
     response: `{
   "status": "success",
   "statuscode": 200,
@@ -174,7 +174,7 @@ export default function PayinDoc({ onBack }) {
           <div className="mt-6 flex flex-wrap gap-3 text-xs">
             <span className="rounded-lg bg-white/10 px-3 py-2">Version 1.0</span>
             <span className="rounded-lg bg-white/10 px-3 py-2">UAT / Testing</span>
-            <span className="rounded-lg bg-white/10 px-3 py-2">Updated: 11 Nov 2026</span>
+            <span className="rounded-lg bg-white/10 px-3 py-2">Updated: 01 Dec 2026</span>
           </div>
         </div>
         <div className="grid grid-cols-1 gap-7 lg:grid-cols-[250px_1fr]">

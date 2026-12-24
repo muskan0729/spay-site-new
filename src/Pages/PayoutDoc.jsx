@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import {
   ArrowLeft, FileSpreadsheet, ShieldCheck,
@@ -60,10 +59,12 @@ Content-Type: application/json
     path: "/payout/status",
     title: "Latest state of a payout",
     description: "Returns the latest state of a payout, identified by your order ID.",
-    request: `GET /payout/status
-        Headers:
-        Authorization: YOUR_GIVEN_TOKEN
-        https://uatfintech.spay.live/api/payout/status?token=YOUR_TOKEN&orderid=AKXXXXX`,
+    request: `
+  GET /payout/status
+  
+  Headers:
+  Authorization: YOUR_GIVEN_TOKEN
+  https://uatfintech.spay.live/api/payout/status?token=YOUR_TOKEN&orderid=AKXXXXX`,
     response: `{
   "status": "success",
   "statuscode": 200,
@@ -160,37 +161,29 @@ export default function BulkPayoutPage({ onBack }) {
           UAT / Testing
         </span>
       </header>
-
       <div className="mx-auto max-w-[1450px] px-5 py-8">
-
         {/* TITLE */}
         <div className="mb-8 rounded-2xl bg-gradient-to-r from-blue-950 to-indigo-800 p-8 text-white">
           <div className="mb-4 flex items-center gap-3">
             <FileSpreadsheet size={32}/>
             <span className="text-sm text-blue-200">API Documentation / Payouts</span>
           </div>
-
           <h1 className="text-3xl font-bold">Payout API</h1>
-
           <p className="mt-3 max-w-3xl text-sm leading-7 text-blue-100">
            Send bank payouts, track every transaction and check your balance, all from your own application.
           </p>
-
           <div className="mt-6 flex flex-wrap gap-3 text-xs">
             <span className="rounded-lg bg-white/10 px-3 py-2">Version 1.0</span>
             <span className="rounded-lg bg-white/10 px-3 py-2">UAT / Testing</span>
-            <span className="rounded-lg bg-white/10 px-3 py-2">Updated: 11 Nov 2026</span>
+            <span className="rounded-lg bg-white/10 px-3 py-2">Updated: 01 Dec 2026</span>
           </div>
         </div>
-
         <div className="grid grid-cols-1 gap-7 lg:grid-cols-[250px_1fr]">
-
           {/* SIDEBAR */}
           <aside className="h-fit rounded-xl border border-gray-200 bg-white p-4 lg:sticky lg:top-24">
             <h3 className="mb-4 text-xs font-bold uppercase tracking-wider text-gray-400">
               Documentation
             </h3>
-
             {sections.map((section) => {
               const Icon = section.icon;
               return (

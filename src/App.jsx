@@ -15,7 +15,7 @@ import RefundandCancellation from "./Pages/RefundandCancellation";
 import TermsAndConditions from "./Pages/TermsAndConditions";
 import Integration from "./Pages/Integration";
 import ApiReference from "./Pages/ApiReference";
-import BulkPayoutPage from "./Pages/BulkPayout";
+import BulkPayoutPage from "./Pages/ApiDoc/BulkPayout";
 import ContactUs from "./Pages/ContactUs";
 import AllBlogs from "./Pages/AllBlogs";
 import BlogDetails from "./Pages/BlogDetails";
@@ -51,10 +51,10 @@ import MyTasks from "./admin/pages/tasks/MyTasks";
 import SubmitDailyReport from "./admin/pages/reports/SubmitDailyReport";
 import ReportRecipients from "./admin/pages/reports/ReportRecipients";
 import AllDailyReports from "./admin/pages/reports/AllDailyReports";
-import DashboardLink from "./Pages/DashboardLink";
-import PayoutDoc from "./Pages/PayoutDoc";
-import PayinDoc from "./Pages/PayinDoc";
-import GatewayDoc from "./Pages/GatewayDoc";
+import DashboardLink from "./Pages/ApiDoc/DashboardLink";
+import PayoutDoc from "./Pages/ApiDoc/PayoutDoc";
+import PayinDoc from "./Pages/ApiDoc/PayinDoc";
+import GatewayDoc from "./Pages/ApiDoc/GatewayDoc";
 
 /* ---------- ROUTE PROTECTION ---------- */
 import AdminRoute from "./routes/AdminRoute";
